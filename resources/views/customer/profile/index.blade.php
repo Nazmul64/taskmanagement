@@ -1,0 +1,98 @@
+@extends('customer.layouts.app')
+
+@section('title', 'My Profile')
+
+@section('content')
+    <div class="max-w-3xl mx-auto space-y-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">My Profile & Account Summary</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Update your profile picture and review your personal deposit, withdrawal, and package stats.</p>
+        </div>
+
+        <!-- Account Summary -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div class="text-xs text-slate-500">Total Deposited</div>
+                <div class="text-2xl font-extrabold text-indigo-600 mt-1">৳{{ number_format($totalDeposited, 2) }}</div>
+                <a href="{{ route('customer.wallet.index') }}" class="text-xs text-indigo-600 hover:underline mt-1 inline-block">View Deposit History →</a>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div class="text-xs text-slate-500">Total Withdrawn</div>
+                <div class="text-2xl font-extrabold text-emerald-600 mt-1">৳{{ number_format($totalWithdrawn, 2) }}</div>
+                <a href="{{ route('customer.wallet.index') }}" class="text-xs text-emerald-600 hover:underline mt-1 inline-block">View Withdrawal History →</a>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div class="text-xs text-slate-500">Packages Purchased</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ $totalPackagesPurchased }}</div>
+                <a href="{{ route('customer.subscriptions.history') }}" class="text-xs text-slate-600 hover:underline mt-1 inline-block">View Package History →</a>
+            </div>
+        </div>
+
+        <!-- Profile Picture & Name Form -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <form method="POST" action="{{ route('customer.profile.update') }}" enctype="multipart/form-data" class="space-y-5">
+                @csrf
+
+                <div class="flex flex-col sm:flex-row items-center gap-5">
+                    <div class="relative shrink-0">
+                        @if($user->avatar_url)
+                            <img id="avatarPreview" src="{{ $user->avatar_url }}" alt="{{ $user->name }}"
+                                 class="w-24 h-24 rounded-full object-cover border-4 border-indigo-100 shadow">
+                        @else
+                            <div id="avatarPlaceholder" class="w-24 h-24 rounded-full bg-indigo-600 text-white text-3xl font-bold flex items-center justify-center border-4 border-indigo-100 shadow">
+                                {{ strtoupper(substr($user->name, 0, 1)) }}
+                            </div>
+                            <img id="avatarPreview" src="" alt="{{ $user->name }}"
+                                 class="w-24 h-24 rounded-full object-cover border-4 border-indigo-100 shadow hidden">
+                        @endif
+                    </div>
+
+                    <div class="space-y-2 text-center sm:text-left">
+                        <div class="font-bold text-slate-900 text-lg">{{ $user->name }}</div>
+                        <div class="text-xs text-slate-500">{{ $user->email }} • {{ $user->phone }}</div>
+                        <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition">
+                            <span>Change Profile Picture</span>
+                            <input type="file" name="avatar" accept="image/*" onchange="previewAvatar(this)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Full Name *</label>
+                        <input type="text" name="name" value="{{ old('name', $user->name) }}" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">My Referral Code</label>
+                        <input type="text" value="{{ $user->referral_code ?? 'N/A' }}" readonly
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold text-indigo-700">
+                    </div>
+                </div>
+
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                    Save Profile Changes
+                </button>
+            </form>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+<script>
+function previewAvatar(input) {
+    if (!input.files || !input.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        const img = document.getElementById('avatarPreview');
+        const ph = document.getElementById('avatarPlaceholder');
+        if (img) {
+            img.src = e.target.result;
+            img.classList.remove('hidden');
+        }
+        if (ph) ph.classList.add('hidden');
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+</script>
+@endpush

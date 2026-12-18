@@ -1,0 +1,170 @@
+<?php
+
+use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\SiteSettingController;
+use App\Http\Controllers\Web\ClientPortalController;
+use App\Http\Controllers\Web\CustomerAuthController;
+use App\Http\Controllers\Web\CustomerDashboardController;
+use App\Http\Controllers\Web\CustomerProfileController;
+use App\Http\Controllers\Web\CustomerReferralController;
+use App\Http\Controllers\Web\CustomerSubmissionController;
+use App\Http\Controllers\Web\CustomerSubscriptionController;
+use App\Http\Controllers\Web\CustomerTaskController;
+use App\Http\Controllers\Web\CustomerWalletController;
+use App\Http\Controllers\Web\LeaderboardController;
+use App\Modules\Audit\Http\Controllers\Admin\AuditLogController;
+use App\Modules\Referral\Http\Controllers\Admin\ReferralAdminController;
+use App\Modules\Subscription\Http\Controllers\Admin\SubscriptionPlanController;
+use App\Modules\Subscription\Http\Controllers\Admin\UserSubscriptionController;
+use App\Modules\Task\Http\Controllers\Admin\TaskCategoryController;
+use App\Modules\Task\Http\Controllers\Admin\TaskController;
+use App\Modules\Task\Http\Controllers\Admin\TaskSubmissionReviewController;
+use App\Modules\Wallet\Http\Controllers\Admin\PaymentMethodAdminController;
+use App\Modules\Wallet\Http\Controllers\Admin\WalletAdminController;
+use Illuminate\Support\Facades\Route;
+
+// Public Customer Website, Referral Short Link & Authentication
+Route::get('/', [CustomerAuthController::class, 'landing'])->name('home');
+Route::get('/ref/{code}', [CustomerAuthController::class, 'referralRedirect'])->name('referral.redirect');
+Route::get('/login', [CustomerAuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [CustomerAuthController::class, 'login'])->name('login.submit');
+Route::get('/register', [CustomerAuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [CustomerAuthController::class, 'register'])->name('register.submit');
+
+// Authenticated Customer Portal (Same features & Single Source of Truth as Mobile App)
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('logout');
+
+    Route::get('/dashboard', [CustomerDashboardController::class, 'index'])->name('customer.dashboard');
+
+    // Subscriptions & Packages
+    Route::get('/subscriptions', [CustomerSubscriptionController::class, 'index'])->name('customer.subscriptions.index');
+    Route::post('/subscriptions/purchase', [CustomerSubscriptionController::class, 'purchase'])->name('customer.subscriptions.purchase');
+    Route::post('/subscriptions/purchase-wallet', [CustomerSubscriptionController::class, 'purchaseWithWallet'])->name('customer.subscriptions.purchase_wallet');
+    Route::get('/subscriptions/history', [CustomerSubscriptionController::class, 'history'])->name('customer.subscriptions.history');
+
+    // Notifications
+    Route::get('/notifications', [CustomerSubscriptionController::class, 'notifications'])->name('customer.notifications.index');
+    Route::post('/notifications/{notification}/read', [CustomerSubscriptionController::class, 'markNotificationRead'])->name('customer.notifications.read');
+    Route::post('/notifications/read-all', [CustomerSubscriptionController::class, 'markAllNotificationsRead'])->name('customer.notifications.read_all');
+
+    // Tasks & Evidence Submission
+    Route::get('/tasks', [CustomerTaskController::class, 'index'])->name('customer.tasks.index');
+    Route::get('/tasks/{task}', [CustomerTaskController::class, 'show'])->name('customer.tasks.show');
+    Route::post('/tasks/{task}/start', [CustomerTaskController::class, 'start'])->name('customer.tasks.start');
+    Route::post('/tasks/{task}/ad-click', [CustomerTaskController::class, 'adClick'])->name('customer.tasks.ad_click');
+    Route::post('/tasks/{task}/submit', [CustomerTaskController::class, 'submit'])->name('customer.tasks.submit');
+
+    // My Submissions & Resubmission
+    Route::get('/submissions', [CustomerSubmissionController::class, 'index'])->name('customer.submissions.index');
+    Route::post('/submissions/{submission}/resubmit', [CustomerSubmissionController::class, 'resubmit'])->name('customer.submissions.resubmit');
+
+    // Wallet, Statement, Deposits & Withdrawals
+    Route::get('/wallet', [CustomerWalletController::class, 'index'])->name('customer.wallet.index');
+    Route::get('/wallet/statement', [CustomerWalletController::class, 'statement'])->name('customer.wallet.statement');
+    Route::get('/wallet/statement/export', [CustomerWalletController::class, 'exportStatementCsv'])->name('customer.wallet.statement.export');
+    Route::post('/wallet/deposit', [CustomerWalletController::class, 'deposit'])->name('customer.wallet.deposit');
+    Route::post('/wallet/withdraw', [CustomerWalletController::class, 'withdraw'])->name('customer.wallet.withdraw');
+
+    // Multi-Level Referral Portal, Profile & Leaderboard
+    Route::get('/referral', [CustomerReferralController::class, 'index'])->name('customer.referral.index');
+    Route::get('/profile', [CustomerProfileController::class, 'index'])->name('customer.profile.index');
+    Route::post('/profile', [CustomerProfileController::class, 'update'])->name('customer.profile.update');
+    Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('customer.leaderboard.index');
+
+    // Client Mode (Post Micro-Jobs using Wallet Balance)
+    Route::prefix('client')->name('customer.client.')->group(function () {
+        Route::get('/dashboard', [ClientPortalController::class, 'dashboard'])->name('dashboard');
+        Route::get('/jobs', [ClientPortalController::class, 'jobs'])->name('jobs');
+        Route::get('/jobs/create', [ClientPortalController::class, 'create'])->name('jobs.create');
+        Route::post('/jobs', [ClientPortalController::class, 'store'])->name('jobs.store');
+    });
+});
+
+// Admin Panel
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
+
+    Route::middleware(['auth', 'admin'])->group(function () {
+        Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+        // Subscription Module — Dynamic Packages
+        Route::resource('plans', SubscriptionPlanController::class)->except(['show']);
+        Route::post('plans/{plan}/toggle-status', [SubscriptionPlanController::class, 'toggleStatus'])->name('plans.toggle');
+        Route::post('plans/{plan}/reorder', [SubscriptionPlanController::class, 'reorder'])->name('plans.reorder');
+
+        // Subscription Module — User Subscriptions & Payments
+        Route::get('subscriptions', [UserSubscriptionController::class, 'index'])->name('subscriptions.index');
+        Route::post('subscriptions/grant', [UserSubscriptionController::class, 'grant'])->name('subscriptions.grant');
+        Route::post('subscriptions/payments/{payment}/verify', [UserSubscriptionController::class, 'verifyPayment'])->name('subscriptions.payments.verify');
+        Route::post('subscriptions/payments/{payment}/reject', [UserSubscriptionController::class, 'rejectPayment'])->name('subscriptions.payments.reject');
+        Route::post('subscriptions/{subscription}/extend', [UserSubscriptionController::class, 'extend'])->name('subscriptions.extend');
+        Route::post('subscriptions/{subscription}/suspend', [UserSubscriptionController::class, 'suspend'])->name('subscriptions.suspend');
+        Route::post('subscriptions/{subscription}/resume', [UserSubscriptionController::class, 'resume'])->name('subscriptions.resume');
+
+        // Task Module — Categories, Subcategories & Tasks
+        Route::get('task-categories', [TaskCategoryController::class, 'index'])->name('categories.index');
+        Route::post('task-categories', [TaskCategoryController::class, 'store'])->name('categories.store');
+        Route::put('task-categories/{category}', [TaskCategoryController::class, 'update'])->name('categories.update');
+        Route::delete('task-categories/{category}', [TaskCategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::get('task-subcategories', [TaskCategoryController::class, 'subcategories'])->name('subcategories.index');
+        Route::post('task-subcategories', [TaskCategoryController::class, 'storeSubcategory'])->name('subcategories.store');
+        Route::put('task-subcategories/{category}', [TaskCategoryController::class, 'updateSubcategory'])->name('subcategories.update');
+        Route::delete('task-subcategories/{category}', [TaskCategoryController::class, 'destroySubcategory'])->name('subcategories.destroy');
+
+        Route::resource('tasks', TaskController::class)->except(['show']);
+        Route::post('tasks/{task}/reorder', [TaskController::class, 'reorder'])->name('tasks.reorder');
+        Route::post('tasks/{task}/client-approve', [TaskController::class, 'approveClientJob'])->name('tasks.client.approve');
+        Route::post('tasks/{task}/client-reject', [TaskController::class, 'rejectClientJob'])->name('tasks.client.reject');
+
+        // Task Module — Submissions Review
+        Route::get('submissions', [TaskSubmissionReviewController::class, 'index'])->name('submissions.index');
+        Route::get('submissions/{submission}', [TaskSubmissionReviewController::class, 'show'])->name('submissions.show');
+        Route::post('submissions/{submission}/under-review', [TaskSubmissionReviewController::class, 'markUnderReview'])->name('submissions.under_review');
+        Route::post('submissions/{submission}/approve', [TaskSubmissionReviewController::class, 'approve'])->name('submissions.approve');
+        Route::post('submissions/{submission}/reject', [TaskSubmissionReviewController::class, 'reject'])->name('submissions.reject');
+        Route::post('submissions/{submission}/resubmit', [TaskSubmissionReviewController::class, 'requestResubmission'])->name('submissions.resubmit');
+
+        // Wallet Module — Payment Methods, Deposits, Withdrawals & Ledger
+        Route::get('payment-methods', [PaymentMethodAdminController::class, 'index'])->name('payment_methods.index');
+        Route::post('payment-methods', [PaymentMethodAdminController::class, 'store'])->name('payment_methods.store');
+        Route::put('payment-methods/{paymentMethod}', [PaymentMethodAdminController::class, 'update'])->name('payment_methods.update');
+        Route::post('payment-methods/{paymentMethod}/toggle', [PaymentMethodAdminController::class, 'toggle'])->name('payment_methods.toggle');
+        Route::delete('payment-methods/{paymentMethod}', [PaymentMethodAdminController::class, 'destroy'])->name('payment_methods.destroy');
+
+        Route::get('wallet', [WalletAdminController::class, 'index'])->name('wallet.index');
+        Route::post('wallet/adjust', [WalletAdminController::class, 'adjust'])->name('wallet.adjust');
+        Route::post('wallet/deposits/{deposit}/approve', [WalletAdminController::class, 'approveDeposit'])->name('wallet.deposits.approve');
+        Route::post('wallet/deposits/{deposit}/reject', [WalletAdminController::class, 'rejectDeposit'])->name('wallet.deposits.reject');
+        Route::post('wallet/withdrawals/{withdrawal}/approve', [WalletAdminController::class, 'approveWithdrawal'])->name('wallet.withdrawals.approve');
+        Route::post('wallet/withdrawals/{withdrawal}/reject', [WalletAdminController::class, 'rejectWithdrawal'])->name('wallet.withdrawals.reject');
+
+        // Referral Module — Multi-Level Referral & Commission Management
+        Route::prefix('referrals')->name('referrals.')->group(function () {
+            Route::get('/', [ReferralAdminController::class, 'dashboard'])->name('dashboard');
+            Route::get('/settings', [ReferralAdminController::class, 'settings'])->name('settings');
+            Route::post('/settings', [ReferralAdminController::class, 'updateSettings'])->name('settings.update');
+            Route::post('/levels', [ReferralAdminController::class, 'storeLevel'])->name('levels.store');
+            Route::post('/levels/{level}/toggle', [ReferralAdminController::class, 'toggleLevel'])->name('levels.toggle');
+            Route::delete('/levels/{level}', [ReferralAdminController::class, 'destroyLevel'])->name('levels.destroy');
+            Route::post('/package-rules', [ReferralAdminController::class, 'storePackageRule'])->name('package_rules.store');
+            Route::delete('/package-rules/{rule}', [ReferralAdminController::class, 'destroyPackageRule'])->name('package_rules.destroy');
+            Route::get('/commissions', [ReferralAdminController::class, 'commissions'])->name('commissions');
+            Route::get('/commissions/export', [ReferralAdminController::class, 'exportCommissionsCsv'])->name('commissions.export');
+            Route::post('/commissions/{commission}/approve', [ReferralAdminController::class, 'approveCommission'])->name('commissions.approve');
+            Route::post('/commissions/{commission}/reject', [ReferralAdminController::class, 'rejectCommission'])->name('commissions.reject');
+            Route::post('/commissions/{commission}/reverse', [ReferralAdminController::class, 'reverseCommission'])->name('commissions.reverse');
+            Route::get('/users', [ReferralAdminController::class, 'users'])->name('users');
+            Route::post('/users/{user}/toggle-suspend', [ReferralAdminController::class, 'toggleUserReferralSuspension'])->name('users.toggle_suspend');
+        });
+
+        // Audit & System Settings
+        Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('settings', [SiteSettingController::class, 'index'])->name('settings.index');
+        Route::post('settings', [SiteSettingController::class, 'update'])->name('settings.update');
+    });
+});
