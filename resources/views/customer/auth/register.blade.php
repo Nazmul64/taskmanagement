@@ -86,8 +86,8 @@
                 </div>
 
                 <button type="submit"
-                        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-sm hover:from-emerald-700 hover:to-teal-700 shadow-md shadow-emerald-600/20 transition">
-                    Create Account & Choose Package
+                        class="btn-gold w-full py-3 px-4 rounded-full text-sm">
+                    Create Account & Choose Package →
                 </button>
             </form>
 

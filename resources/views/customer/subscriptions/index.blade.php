@@ -202,14 +202,14 @@
                                     @csrf
                                     <input type="hidden" name="subscription_plan_id" value="{{ $plan->id }}">
                                     <button type="submit"
-                                            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                                            class="btn-gold w-full py-2.5 px-4 rounded-full text-sm">
                                         Buy This Package (From Wallet)
                                     </button>
                                 </form>
                             @else
                                 <button type="button"
                                         onclick="openPurchaseModal({{ $plan->id }}, @js($plan->name), {{ (float) $plan->price_bdt }}, @js($plan->duration_label))"
-                                        class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm transition">
+                                        class="btn-gold w-full py-2.5 px-4 rounded-full text-sm">
                                     Deposit & Buy Package (Need ৳{{ number_format(max(0, (float) $plan->price_bdt - (float) auth()->user()->wallet_balance), 0) }} more)
                                 </button>
                             @endif

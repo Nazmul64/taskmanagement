@@ -31,7 +31,7 @@
                 </button>
                 <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2">
                     @foreach($sliders as $idx => $s)
-                        <button type="button" onclick="goHeroSlide({{ $idx }})" class="heroDot h-2.5 rounded-full transition-all {{ $idx === 0 ? 'w-7 bg-emerald-400' : 'w-2.5 bg-white/60' }}"></button>
+                        <button type="button" onclick="goHeroSlide({{ $idx }})" class="heroDot h-2.5 rounded-full transition-all {{ $idx === 0 ? 'w-7 bg-[#EFC963]' : 'w-2.5 bg-white/60' }}"></button>
                     @endforeach
                 </div>
             @endif
@@ -158,13 +158,13 @@
                             <div class="mt-6 pt-4 border-t border-slate-100">
                                 @auth
                                     <a href="{{ route('customer.subscriptions.index', ['plan' => $plan->id]) }}"
-                                       class="block w-full text-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
-                                        Select Package
+                                       class="btn-gold block w-full text-center px-4 py-2.5 rounded-full text-sm">
+                                        Select Package →
                                     </a>
                                 @else
                                     <a href="{{ route('register') }}"
-                                       class="block w-full text-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
-                                        Register to Purchase
+                                       class="btn-gold block w-full text-center px-4 py-2.5 rounded-full text-sm">
+                                        Register to Purchase →
                                     </a>
                                 @endauth
                             </div>
@@ -191,9 +191,9 @@
         dots.forEach((d, idx) => {
             if (idx === current) {
                 d.classList.remove('w-2.5', 'bg-white/60');
-                d.classList.add('w-7', 'bg-emerald-400');
+                d.classList.add('w-7', 'bg-[#EFC963]');
             } else {
-                d.classList.remove('w-7', 'bg-emerald-400');
+                d.classList.remove('w-7', 'bg-[#EFC963]');
                 d.classList.add('w-2.5', 'bg-white/60');
             }
         });

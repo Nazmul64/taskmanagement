@@ -43,8 +43,8 @@
                 </label>
 
                 <button type="submit"
-                        class="w-full py-3 px-4 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 shadow-sm transition">
-                    Sign In
+                        class="btn-gold w-full py-3 px-4 rounded-full text-sm">
+                    Sign In →
                 </button>
             </form>
 

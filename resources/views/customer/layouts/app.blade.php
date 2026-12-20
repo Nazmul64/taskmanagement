@@ -13,6 +13,19 @@
     <style>
         html { scroll-behavior: smooth; }
         body { background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
+        .btn-gold {
+            background: linear-gradient(180deg, #f7e199 0%, #dfb44b 55%, #b98924 100%);
+            color: #2b1b04;
+            border: 1px solid #fce8a4;
+            box-shadow: 0 4px 14px rgba(185, 137, 36, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            font-weight: 800;
+            transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .btn-gold:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(185, 137, 36, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -147,7 +160,7 @@
                         <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-medium text-slate-700 hover:text-indigo-600">
                             Login
                         </a>
-                        <a href="{{ route('register') }}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
+                        <a href="{{ route('register') }}" class="btn-gold px-5 py-2 rounded-full text-sm">
                             Register
                         </a>
                     @endif
