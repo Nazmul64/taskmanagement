@@ -46,11 +46,11 @@
                 </div>
             </div>
             <div class="flex items-center gap-2.5 pt-1">
-                <a href="#deposit-section"
+                <a href="{{ route('customer.wallet.deposit_page') }}"
                    class="flex-1 text-center px-3 py-2 rounded-xl bg-white text-emerald-700 text-xs font-bold hover:bg-emerald-50 shadow-sm transition">
                     + Deposit
                 </a>
-                <a href="#withdraw-section"
+                <a href="{{ route('customer.wallet.withdraw_page') }}"
                    class="flex-1 text-center px-3 py-2 rounded-xl bg-slate-900/90 text-white text-xs font-bold hover:bg-slate-900 shadow-sm transition">
                     ↗ Withdraw
                 </a>

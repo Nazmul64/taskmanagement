@@ -73,8 +73,8 @@
     <section id="packages" class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-                <h2 class="text-2xl font-extrabold text-slate-900">Available Subscription Packages</h2>
-                <p class="text-sm text-slate-500 mt-1">All packages are dynamically synced with the platform.</p>
+                <h2 class="text-[17px] sm:text-2xl font-bold text-slate-900 whitespace-nowrap tracking-tight">Available Subscription Packages</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">All packages are dynamically synced with the platform.</p>
             </div>
             @auth
                 <a href="{{ route('customer.subscriptions.index') }}" class="text-sm font-bold text-emerald-600 hover:text-emerald-700">

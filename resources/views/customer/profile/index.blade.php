@@ -74,13 +74,31 @@
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                     </div>
                     <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Email Address *</label>
+                        <input type="email" name="email" value="{{ old('email', $user->email) }}" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Phone Number</label>
+                        <input type="text" name="phone" value="{{ old('phone', $user->phone) }}"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">My Referral Code</label>
                         <input type="text" value="{{ $user->referral_code ?? 'N/A' }}" readonly
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold text-indigo-700">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold text-emerald-700">
                     </div>
                 </div>
 
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Change Password (Optional)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="password" name="new_password" placeholder="New password (min 6)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        <input type="password" name="new_password_confirmation" placeholder="Confirm new password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition">
                     Save Profile Changes
                 </button>
             </form>

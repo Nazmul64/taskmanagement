@@ -26,12 +26,12 @@
                class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
                 View Statement
             </a>
-            <a href="{{ route('customer.wallet.index') }}#deposit-section"
-               class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm transition">
+            <a href="{{ route('customer.wallet.deposit_page') }}"
+               class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-sm transition">
                 + Deposit
             </a>
-            <a href="{{ route('customer.wallet.index') }}#withdraw-section"
-               class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 shadow-sm transition">
+            <a href="{{ route('customer.wallet.withdraw_page') }}"
+               class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 shadow-sm transition">
                 ↗ Withdraw
             </a>
             <a href="{{ route('customer.support.index') }}"

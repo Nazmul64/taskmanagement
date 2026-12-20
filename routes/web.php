@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\KycAdminController;
 use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Controllers\Admin\SliderAdminController;
 use App\Http\Controllers\Admin\SupportAdminController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Web\ClientPortalController;
 use App\Http\Controllers\Web\CustomerAuthController;
 use App\Http\Controllers\Web\CustomerDashboardController;
@@ -36,6 +38,10 @@ Route::get('/login', [CustomerAuthController::class, 'showLogin'])->name('login'
 Route::post('/login', [CustomerAuthController::class, 'login'])->name('login.submit');
 Route::get('/register', [CustomerAuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [CustomerAuthController::class, 'register'])->name('register.submit');
+Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.forgot');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetCode'])->name('password.forgot.send');
+Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])->name('password.reset.form');
+Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.reset.submit');
 
 // Authenticated Customer Portal (Same features & Single Source of Truth as Mobile App)
 Route::middleware('auth')->group(function () {
@@ -65,8 +71,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/submissions', [CustomerSubmissionController::class, 'index'])->name('customer.submissions.index');
     Route::post('/submissions/{submission}/resubmit', [CustomerSubmissionController::class, 'resubmit'])->name('customer.submissions.resubmit');
 
-    // Wallet, Statement, Deposits & Withdrawals
+    // Wallet, Dedicated Deposit/Withdraw Pages & Statement
     Route::get('/wallet', [CustomerWalletController::class, 'index'])->name('customer.wallet.index');
+    Route::get('/wallet/deposit', [CustomerWalletController::class, 'depositPage'])->name('customer.wallet.deposit_page');
+    Route::get('/wallet/withdraw', [CustomerWalletController::class, 'withdrawPage'])->name('customer.wallet.withdraw_page');
     Route::get('/wallet/statement', [CustomerWalletController::class, 'statement'])->name('customer.wallet.statement');
     Route::get('/wallet/statement/export', [CustomerWalletController::class, 'exportStatementCsv'])->name('customer.wallet.statement.export');
     Route::post('/wallet/deposit', [CustomerWalletController::class, 'deposit'])->name('customer.wallet.deposit');
@@ -96,6 +104,10 @@ Route::middleware('auth')->group(function () {
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
+    Route::get('/forgot-password', [PasswordResetController::class, 'showAdminForgotForm'])->name('password.forgot');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendAdminResetCode'])->name('password.forgot.send');
+    Route::get('/reset-password', [PasswordResetController::class, 'showAdminResetForm'])->name('password.reset.form');
+    Route::post('/reset-password', [PasswordResetController::class, 'resetAdminPassword'])->name('password.reset.submit');
 
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
@@ -181,9 +193,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Homepage & App Image-Only Sliders
         Route::get('sliders', [SliderAdminController::class, 'index'])->name('sliders.index');
         Route::post('sliders', [SliderAdminController::class, 'store'])->name('sliders.store');
+        Route::put('sliders/{slider}', [SliderAdminController::class, 'update'])->name('sliders.update');
         Route::post('sliders/{slider}/toggle', [SliderAdminController::class, 'toggle'])->name('sliders.toggle');
         Route::post('sliders/{slider}/reorder', [SliderAdminController::class, 'reorder'])->name('sliders.reorder');
         Route::delete('sliders/{slider}', [SliderAdminController::class, 'destroy'])->name('sliders.destroy');
+
+        // Admin Profile & Password
+        Route::get('profile', [AdminProfileController::class, 'index'])->name('profile.index');
+        Route::post('profile', [AdminProfileController::class, 'update'])->name('profile.update');
 
         // Customer Support Channels (Telegram / WhatsApp), Bot Alerts & Live Chat
         Route::get('support', [SupportAdminController::class, 'index'])->name('support.index');

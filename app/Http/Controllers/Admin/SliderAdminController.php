@@ -65,6 +65,37 @@ class SliderAdminController extends Controller
         return back()->with('success', "{$count} slider image(s) uploaded to public/uploads/slider/ and synced to Website & App!");
     }
 
+    public function update(Request $request, Slider $slider): RedirectResponse
+    {
+        $validated = $request->validate([
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif'],
+            'link_url' => ['nullable', 'url', 'max:500'],
+            'display_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $data = [
+            'link_url' => $validated['link_url'] ?? null,
+            'display_order' => isset($validated['display_order']) ? (int) $validated['display_order'] : $slider->display_order,
+            'is_active' => $request->boolean('is_active'),
+        ];
+
+        if ($request->hasFile('image')) {
+            $uploadDir = public_path('uploads/slider');
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0775, true);
+            }
+            $file = $request->file('image');
+            $filename = 'slider_'.now()->format('YmdHis').'_'.Str::random(6).'.'.$file->getClientOriginalExtension();
+            $file->move($uploadDir, $filename);
+            $data['image'] = 'uploads/slider/'.$filename;
+        }
+
+        $slider->update($data);
+        Slider::clearCache();
+
+        return back()->with('success', 'Slider banner updated successfully!');
+    }
+
     public function toggle(Slider $slider): RedirectResponse
     {
         $slider->update(['is_active' => ! $slider->is_active]);

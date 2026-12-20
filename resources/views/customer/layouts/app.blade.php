@@ -172,8 +172,8 @@
                 <a href="{{ route('customer.tasks.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.tasks.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Tasks</a>
                 <a href="{{ route('customer.submissions.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.submissions.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">My Submissions</a>
                 <a href="{{ route('customer.wallet.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.wallet.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Wallet</a>
-                <a href="{{ route('customer.wallet.index') }}#deposit-section" class="block px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+ Deposit Money</a>
-                <a href="{{ route('customer.wallet.index') }}#withdraw-section" class="block px-3 py-2 rounded-lg bg-slate-100 text-slate-900 font-bold">↗ Withdraw Money</a>
+                <a href="{{ route('customer.wallet.deposit_page') }}" class="block px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+ Deposit Money</a>
+                <a href="{{ route('customer.wallet.withdraw_page') }}" class="block px-3 py-2 rounded-lg bg-slate-100 text-slate-900 font-bold">↗ Withdraw Money</a>
                 <a href="{{ route('customer.kyc.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.kyc.*') ? 'bg-sky-50 text-sky-700 font-semibold' : 'text-sky-700 font-medium' }}">KYC Verification (Blue Tick)</a>
                 <a href="{{ route('customer.support.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.support.*') ? 'bg-sky-50 text-sky-700 font-bold' : 'text-sky-700 font-semibold' }}">💬 Customer Support & Live Chat</a>
                 <a href="{{ route('customer.referral.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.referral.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Referral & Commission</a>

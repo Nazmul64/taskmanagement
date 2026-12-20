@@ -36,8 +36,9 @@
                     <input type="checkbox" name="remember" class="rounded border-slate-300">
                     Remember me
                 </label>
+                <a href="{{ route('admin.password.forgot') }}" class="text-xs font-semibold text-emerald-700 hover:underline">Forgot password?</a>
             </div>
-            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition">
+            <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg transition">
                 Sign In to Admin Panel
             </button>
         </form>

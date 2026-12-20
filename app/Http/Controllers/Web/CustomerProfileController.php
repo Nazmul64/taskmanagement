@@ -38,13 +38,21 @@ class CustomerProfileController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30', \Illuminate\Validation\Rule::unique('users', 'phone')->ignore($user->id)],
             'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif'],
+            'new_password' => ['nullable', 'string', 'min:6', 'confirmed'],
         ]);
 
-        $user = $request->user();
-        $data = ['name' => $validated['name']];
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? $user->phone,
+        ];
 
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
@@ -57,8 +65,12 @@ class CustomerProfileController extends Controller
             $data['avatar'] = 'uploads/avatars/'.$filename;
         }
 
+        if (! empty($validated['new_password'])) {
+            $data['password'] = $validated['new_password'];
+        }
+
         $user->update($data);
 
-        return back()->with('success', 'Profile & picture updated! Your new photo will appear across the website, referral tree, and mobile app.');
+        return back()->with('success', 'Profile, email & picture updated! Changes are synced across Website & Mobile App.');
     }
 }

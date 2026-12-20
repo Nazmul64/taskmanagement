@@ -98,9 +98,21 @@
             </a>
         </nav>
 
-        <div class="p-4 border-t border-slate-800 text-xs">
-            <div class="text-slate-400 truncate">{{ auth()->user()?->email }}</div>
-            <form method="POST" action="{{ route('admin.logout') }}" class="mt-2">
+        <div class="p-4 border-t border-slate-800 text-xs space-y-2">
+            <a href="{{ route('admin.profile.index') }}" class="flex items-center gap-2.5 text-slate-200 hover:text-white transition">
+                @if(auth()->user()?->avatar_url)
+                    <img src="{{ auth()->user()->avatar_url }}" class="w-8 h-8 rounded-full object-cover border border-slate-600 shrink-0">
+                @else
+                    <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        {{ strtoupper(substr(auth()->user()?->name ?? 'A', 0, 1)) }}
+                    </div>
+                @endif
+                <div class="min-w-0">
+                    <div class="font-semibold truncate">{{ auth()->user()?->name ?? 'Admin' }}</div>
+                    <div class="text-[11px] text-slate-400 truncate">Edit Profile & Password</div>
+                </div>
+            </a>
+            <form method="POST" action="{{ route('admin.logout') }}">
                 @csrf
                 <button type="submit" class="w-full text-left text-rose-400 hover:text-rose-300 font-medium">Sign Out</button>
             </form>

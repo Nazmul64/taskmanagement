@@ -67,6 +67,38 @@ class CustomerWalletController extends Controller
         ));
     }
 
+    public function depositPage(Request $request): View
+    {
+        $user = $request->user();
+        $activeSub = $this->subscriptionEngine->getActiveValidSubscription($user);
+        $availableBalance = (float) $user->wallet_balance;
+        $depositMethods = PaymentMethod::where('is_active', true)
+            ->where('supports_deposit', true)
+            ->orderBy('display_order')
+            ->orderBy('id')
+            ->get();
+        $deposits = WalletDeposit::where('user_id', $user->id)->latest()->limit(15)->get();
+
+        return view('customer.wallet.deposit', compact('user', 'activeSub', 'availableBalance', 'depositMethods', 'deposits'));
+    }
+
+    public function withdrawPage(Request $request): View
+    {
+        $user = $request->user();
+        $activeSub = $this->subscriptionEngine->getActiveValidSubscription($user);
+        $availableBalance = (float) $user->wallet_balance;
+        $minWithdrawal = $activeSub ? (float) $activeSub->plan->min_withdrawal_eligibility : 0;
+        $canWithdraw = $activeSub !== null && $availableBalance >= $minWithdrawal;
+        $withdrawalMethods = PaymentMethod::where('is_active', true)
+            ->where('supports_withdrawal', true)
+            ->orderBy('display_order')
+            ->orderBy('id')
+            ->get();
+        $withdrawals = WalletWithdrawal::where('user_id', $user->id)->latest()->limit(15)->get();
+
+        return view('customer.wallet.withdraw', compact('user', 'activeSub', 'availableBalance', 'minWithdrawal', 'canWithdraw', 'withdrawalMethods', 'withdrawals'));
+    }
+
     public function deposit(Request $request): RedirectResponse
     {
         $validated = $request->validate([

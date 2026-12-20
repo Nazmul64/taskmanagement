@@ -121,15 +121,28 @@ class AuthController extends Controller
 
     public function updateProfile(Request $request): JsonResponse
     {
+        $user = $request->user();
+
         $validated = $request->validate([
             'name' => ['nullable', 'string', 'max:120'],
+            'email' => ['nullable', 'email', 'max:190', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30', \Illuminate\Validation\Rule::unique('users', 'phone')->ignore($user->id)],
             'avatar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif'],
+            'new_password' => ['nullable', 'string', 'min:6'],
         ]);
 
-        $user = $request->user();
         $data = [];
         if (! empty($validated['name'])) {
             $data['name'] = $validated['name'];
+        }
+        if (! empty($validated['email'])) {
+            $data['email'] = $validated['email'];
+        }
+        if (! empty($validated['phone'])) {
+            $data['phone'] = $validated['phone'];
+        }
+        if (! empty($validated['new_password'])) {
+            $data['password'] = $validated['new_password'];
         }
 
         if ($request->hasFile('avatar')) {
