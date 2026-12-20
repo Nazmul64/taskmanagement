@@ -43,7 +43,9 @@ class CustomerAuthController extends Controller
             ->orderBy('price_bdt')
             ->get();
 
-        return view('customer.landing', compact('plans'));
+        $sliders = \App\Models\Slider::activeCached();
+
+        return view('customer.landing', compact('plans', 'sliders'));
     }
 
     public function showLogin(): View|RedirectResponse
@@ -112,8 +114,10 @@ class CustomerAuthController extends Controller
 
         $prefillReferralCode = $refCode !== '' ? $refCode : (string) $request->session()->get('referral_code', '');
         $countries = ClientJobService::allCountriesDefaultBangladesh();
+        $currencies = \App\Support\CurrencyHelper::dropdownOptions();
+        $countryCurrencyMap = \App\Support\CurrencyHelper::countryToCurrencyMap();
 
-        return view('customer.auth.register', compact('prefillReferralCode', 'countries'));
+        return view('customer.auth.register', compact('prefillReferralCode', 'countries', 'currencies', 'countryCurrencyMap'));
     }
 
     public function register(Request $request): RedirectResponse
@@ -123,15 +127,23 @@ class CustomerAuthController extends Controller
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:30', 'unique:users,phone'],
             'country' => ['required', 'string', 'max:100'],
+            'currency' => ['nullable', 'string', 'max:10'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'referral_code' => ['nullable', 'string', 'max:30'],
         ]);
+
+        $country = ! empty($validated['country']) ? trim($validated['country']) : 'Bangladesh';
+        $requestedCurrency = strtoupper(trim((string) ($validated['currency'] ?? '')));
+        $currency = ($requestedCurrency !== '' && \App\Support\CurrencyHelper::isValidCode($requestedCurrency))
+            ? $requestedCurrency
+            : \App\Support\CurrencyHelper::defaultCurrencyForCountry($country);
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
-            'country' => ! empty($validated['country']) ? trim($validated['country']) : 'Bangladesh',
+            'country' => $country,
+            'currency' => $currency,
             'password' => $validated['password'],
             'role' => 'user',
             'is_active' => true,

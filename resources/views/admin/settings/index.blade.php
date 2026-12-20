@@ -40,6 +40,12 @@
                        placeholder="e.g. Task Platform — Earn Daily Rewards"
                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">USDT to BDT Exchange Rate (1 USDT = ? BDT) *</label>
+                <input type="number" step="0.01" min="1" max="10000" name="usdt_to_bdt_rate" value="{{ old('usdt_to_bdt_rate', $settings->usdt_rate) }}" required
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">Used to convert balances & Binance/TRC20 deposits/withdrawals for USDT accounts.</p>
+            </div>
         </div>
 
         <!-- Logos & Favicon Uploads -->

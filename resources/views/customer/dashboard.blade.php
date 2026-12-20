@@ -7,16 +7,36 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">Freelancer Dashboard</h1>
-            <p class="text-sm text-slate-500 mt-0.5">Welcome back, {{ $user->name }}! Here's your overview.</p>
+            <p class="text-sm text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <span>Welcome back, <strong class="text-slate-800">{{ $user->name }}</strong></span>
+                @if($user->kyc_verified)
+                    @include('partials.verified-badge')
+                @endif
+                <span>• Currency: <strong>{{ $user->preferred_currency }}</strong> ({{ $user->formatMoney((float) $user->wallet_balance) }})</span>
+            </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @if(!$user->kyc_verified)
+                <a href="{{ route('customer.kyc.index') }}"
+                   class="px-4 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold hover:bg-sky-100 transition">
+                    {{ $user->kyc_status === 'pending' ? '⏳ KYC Pending' : '✓ Verify KYC (Blue Tick)' }}
+                </a>
+            @endif
             <a href="{{ route('customer.wallet.statement') }}"
                class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
                 View Statement
             </a>
-            <a href="{{ route('customer.wallet.index') }}"
+            <a href="{{ route('customer.wallet.index') }}#deposit-section"
                class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm transition">
-                Withdraw / Deposit
+                + Deposit
+            </a>
+            <a href="{{ route('customer.wallet.index') }}#withdraw-section"
+               class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 shadow-sm transition">
+                ↗ Withdraw
+            </a>
+            <a href="{{ route('customer.support.index') }}"
+               class="px-4 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold hover:bg-sky-100 transition">
+                💬 Support
             </a>
             <a href="{{ route('customer.tasks.index') }}"
                class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-sm transition">
@@ -154,14 +174,14 @@
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Available Wallet Balance</div>
-            <div class="text-2xl font-extrabold text-emerald-600 mt-1">৳{{ number_format((float) $user->wallet_balance, 2) }}</div>
-            <div class="text-xs text-slate-400 mt-1">Today approved: ৳{{ number_format($todayApprovedEarnings, 2) }}</div>
+            <div class="text-xs font-medium text-slate-500">Available Wallet Balance ({{ $user->preferred_currency }})</div>
+            <div class="text-2xl font-extrabold text-emerald-600 mt-1">{{ $user->formatMoney((float) $user->wallet_balance) }}</div>
+            <div class="text-xs text-slate-400 mt-1">Today approved: {{ $user->formatMoney($todayApprovedEarnings) }}</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <div class="text-xs font-medium text-slate-500">Pending Earnings (In Review)</div>
-            <div class="text-2xl font-extrabold text-amber-600 mt-1">৳{{ number_format($pendingEarnings, 2) }}</div>
+            <div class="text-2xl font-extrabold text-amber-600 mt-1">{{ $user->formatMoney($pendingEarnings) }}</div>
             <div class="text-xs text-slate-400 mt-1">{{ $pendingReviews }} submission(s) awaiting review</div>
         </div>
 

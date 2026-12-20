@@ -25,8 +25,11 @@ class AuthController extends Controller
 
         return response()->json([
             'default_country' => 'Bangladesh',
+            'default_currency' => 'BDT',
             'total' => count($countries),
             'countries' => $countries,
+            'currencies' => \App\Support\CurrencyHelper::dropdownOptions(),
+            'country_currencies' => \App\Support\CurrencyHelper::countryToCurrencyMap(),
             'country_zones' => ClientJobService::countryZones(),
         ]);
     }
@@ -38,15 +41,23 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:30', 'unique:users,phone'],
             'country' => ['nullable', 'string', 'max:100'],
+            'currency' => ['nullable', 'string', 'max:10'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'referral_code' => ['nullable', 'string', 'max:30'],
         ]);
+
+        $country = ! empty($validated['country']) ? trim($validated['country']) : 'Bangladesh';
+        $requestedCurrency = strtoupper(trim((string) ($validated['currency'] ?? '')));
+        $currency = ($requestedCurrency !== '' && \App\Support\CurrencyHelper::isValidCode($requestedCurrency))
+            ? $requestedCurrency
+            : \App\Support\CurrencyHelper::defaultCurrencyForCountry($country);
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
-            'country' => ! empty($validated['country']) ? trim($validated['country']) : 'Bangladesh',
+            'country' => $country,
+            'currency' => $currency,
             'password' => $validated['password'],
             'role' => 'user',
             'is_active' => true,
@@ -156,15 +167,24 @@ class AuthController extends Controller
             $user->refresh();
         }
 
+        $currCode = $user->preferred_currency;
+        $currMeta = \App\Support\CurrencyHelper::currencies()[$currCode] ?? ['symbol' => '৳', 'rate' => 1.0];
+
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $user->phone,
             'country' => $user->country ?? 'Bangladesh',
+            'currency' => $currCode,
+            'currency_symbol' => $currMeta['symbol'],
+            'currency_rate' => (float) $currMeta['rate'],
+            'kyc_status' => $user->kyc_status ?? 'unverified',
+            'kyc_verified' => (bool) $user->kyc_verified,
             'avatar_url' => $user->avatar_url,
             'role' => $user->role,
             'wallet_balance' => (float) $user->wallet_balance,
+            'wallet_balance_formatted' => \App\Support\CurrencyHelper::formatFromBdt((float) $user->wallet_balance, $currCode),
             'referral_balance' => (float) $user->referral_balance,
             'referral_code' => $user->referral_code,
         ];

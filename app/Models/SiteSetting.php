@@ -18,11 +18,55 @@ class SiteSetting extends Model
         'app_logo',
         'website_logo',
         'website_favicon',
+        'usdt_to_bdt_rate',
+        'telegram_bot_token',
+        'telegram_chat_id',
+        'telegram_notify_enabled',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'usdt_to_bdt_rate' => 'decimal:4',
+            'telegram_notify_enabled' => 'boolean',
+        ];
+    }
+
+    public function getUsdtRateAttribute(): float
+    {
+        $rate = (float) ($this->usdt_to_bdt_rate ?? 120);
+
+        return $rate > 0 ? $rate : 120.0;
+    }
+
+    public function convertFromBdt(float $bdtAmount, string $currency = 'BDT'): float
+    {
+        return \App\Support\CurrencyHelper::convertFromBdt($bdtAmount, $currency);
+    }
+
+    public function convertToBdt(float $amount, string $currency = 'BDT'): float
+    {
+        if (strtoupper($currency) === 'USDT') {
+            return round($amount * $this->usdt_rate, 2);
+        }
+
+        return round($amount, 2);
+    }
+
+    public function formatMoney(float $bdtAmount, string $currency = 'BDT'): string
+    {
+        return \App\Support\CurrencyHelper::formatFromBdt($bdtAmount, $currency);
+    }
+
+    private static ?self $memoized = null;
 
     public static function current(): self
     {
-        return Cache::remember('site_settings_current', 3600, function () {
+        if (self::$memoized !== null) {
+            return self::$memoized;
+        }
+
+        self::$memoized = Cache::remember('site_settings_current', 3600, function () {
             if (! Schema::hasTable('site_settings')) {
                 return new self([
                     'app_name' => 'Task Platform',
@@ -39,10 +83,13 @@ class SiteSetting extends Model
                 'website_title' => 'Task Platform — Earn Rewards Completing Daily Tasks',
             ]);
         });
+
+        return self::$memoized;
     }
 
     public static function clearCache(): void
     {
+        self::$memoized = null;
         Cache::forget('site_settings_current');
     }
 

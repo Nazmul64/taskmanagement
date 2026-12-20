@@ -8,16 +8,21 @@
     @if(!empty($siteSettings?->website_favicon_url))
         <link rel="icon" href="{{ $siteSettings->website_favicon_url }}">
     @endif
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body { background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
+    </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="text-slate-800 min-h-screen flex flex-col">
     @php
         $navUser = auth()->user();
         $unreadNotifCount = $navUser ? $navUser->platformNotifications()->where('is_read', false)->count() : 0;
     @endphp
 
     <!-- Top Navigation Bar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <header class="bg-white/95 backdrop-blur border-b border-emerald-500/20 shadow-sm sticky top-0 z-30">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16 gap-3">
                 <!-- Brand -->
@@ -37,33 +42,33 @@
                     </a>
 
                     @if($navUser)
-                        <nav class="hidden md:flex items-center gap-1 text-sm">
+                        <nav class="hidden md:flex items-center gap-0.5 text-[13px]">
                             <a href="{{ route('customer.dashboard') }}"
-                               class="px-3 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.dashboard') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.dashboard') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Dashboard
                             </a>
                             <a href="{{ route('customer.subscriptions.index') }}"
-                               class="px-3 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.subscriptions.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.subscriptions.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Packages
                             </a>
                             <a href="{{ route('customer.tasks.index') }}"
-                               class="px-3 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.tasks.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.tasks.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Tasks
                             </a>
                             <a href="{{ route('customer.submissions.index') }}"
-                               class="px-3 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.submissions.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.submissions.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 My Submissions
                             </a>
                             <a href="{{ route('customer.wallet.index') }}"
-                               class="px-3 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.wallet.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.wallet.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Wallet
                             </a>
                             <a href="{{ route('customer.referral.index') }}"
-                               class="px-3 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.referral.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.referral.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Referral
                             </a>
                             <a href="{{ route('customer.leaderboard.index') }}"
-                               class="px-3 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.leaderboard.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.leaderboard.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Leaderboard
                             </a>
                         </nav>
@@ -88,7 +93,7 @@
                         <a href="{{ route('customer.wallet.index') }}"
                            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold whitespace-nowrap hover:bg-emerald-100 transition">
                             <span>Wallet:</span>
-                            <span>৳{{ number_format((float) $navUser->wallet_balance, 2) }}</span>
+                            <span>{{ $navUser->formatMoney((float) $navUser->wallet_balance) }}</span>
                         </a>
 
                         <a href="{{ route('customer.notifications.index') }}"
@@ -113,8 +118,13 @@
                                     </div>
                                 @endif
                                 <div class="text-left leading-tight">
-                                    <div class="text-xs font-semibold text-slate-800 whitespace-nowrap">{{ $navUser->name }}</div>
-                                    <div class="text-[11px] text-slate-500 whitespace-nowrap">Profile</div>
+                                    <div class="text-xs font-semibold text-slate-800 whitespace-nowrap flex items-center gap-1">
+                                        <span>{{ $navUser->name }}</span>
+                                        @if($navUser->kyc_verified)
+                                            @include('partials.verified-badge')
+                                        @endif
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 whitespace-nowrap">{{ $navUser->kyc_verified ? 'Verified' : 'Profile / KYC' }}</div>
                                 </div>
                             </a>
                             <form method="POST" action="{{ route('logout') }}">
@@ -137,7 +147,7 @@
                         <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-medium text-slate-700 hover:text-indigo-600">
                             Login
                         </a>
-                        <a href="{{ route('register') }}" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm transition">
+                        <a href="{{ route('register') }}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
                             Register
                         </a>
                     @endif
@@ -154,7 +164,7 @@
                         <div class="text-xs text-slate-500">{{ $navUser->email }}</div>
                     </div>
                     <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
-                        ৳{{ number_format((float) $navUser->wallet_balance, 2) }}
+                        {{ $navUser->formatMoney((float) $navUser->wallet_balance) }}
                     </span>
                 </div>
                 <a href="{{ route('customer.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.dashboard') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Dashboard</a>
@@ -162,6 +172,10 @@
                 <a href="{{ route('customer.tasks.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.tasks.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Tasks</a>
                 <a href="{{ route('customer.submissions.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.submissions.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">My Submissions</a>
                 <a href="{{ route('customer.wallet.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.wallet.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Wallet</a>
+                <a href="{{ route('customer.wallet.index') }}#deposit-section" class="block px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+ Deposit Money</a>
+                <a href="{{ route('customer.wallet.index') }}#withdraw-section" class="block px-3 py-2 rounded-lg bg-slate-100 text-slate-900 font-bold">↗ Withdraw Money</a>
+                <a href="{{ route('customer.kyc.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.kyc.*') ? 'bg-sky-50 text-sky-700 font-semibold' : 'text-sky-700 font-medium' }}">KYC Verification (Blue Tick)</a>
+                <a href="{{ route('customer.support.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.support.*') ? 'bg-sky-50 text-sky-700 font-bold' : 'text-sky-700 font-semibold' }}">💬 Customer Support & Live Chat</a>
                 <a href="{{ route('customer.referral.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.referral.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Referral & Commission</a>
                 <a href="{{ route('customer.leaderboard.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.leaderboard.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Leaderboard (Rank 1-10)</a>
                 <a href="{{ route('customer.client.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.client.*') ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-emerald-700 font-semibold' }}">Client Mode (Post Job)</a>

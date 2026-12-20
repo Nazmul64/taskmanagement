@@ -4,15 +4,32 @@
 @section('header', $task ? "Edit Task: {$task->title}" : 'Create New Task')
 
 @section('content')
-<div class="bg-white rounded-xl border border-slate-200 p-6 max-w-4xl">
+<div class="bg-white rounded-xl border border-slate-200 p-6 w-full shadow-sm">
     <form method="POST" enctype="multipart/form-data" action="{{ $task ? route('admin.tasks.update', $task) : route('admin.tasks.store') }}" class="space-y-5">
         @csrf
         @if ($task) @method('PUT') @endif
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2">
                 <label class="block text-sm font-medium text-slate-700 mb-1">Task Title *</label>
                 <input type="text" name="title" value="{{ old('title', $task?->title) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Micro-Job Action Type *</label>
+                <select name="platform_type" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    @foreach ([
+                        'general' => 'General Micro-Job',
+                        'facebook_follow' => 'Facebook Page Follow',
+                        'facebook_like' => 'Facebook Post Like',
+                        'facebook_comment' => 'Facebook Post Comment',
+                        'facebook_share' => 'Facebook Post Share',
+                        'youtube_subscribe' => 'YouTube Channel Subscribe',
+                        'youtube_watch' => 'YouTube Video Watch (Timer)',
+                        'website_visit_ad' => 'Website Visit + Timer + Ad Click',
+                    ] as $val => $lbl)
+                        <option value="{{ $val }}" @selected(old('platform_type', $task?->platform_type ?? 'general') === $val)>{{ $lbl }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Task Category *</label>
@@ -34,23 +51,6 @@
                     <option value="">All Packages / Free Trial</option>
                     @foreach ($plans as $pl)
                         <option value="{{ $pl->id }}" @selected(old('subscription_plan_id', $task?->subscription_plan_id) == $pl->id)>{{ $pl->name }} Only</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Micro-Job Action Type *</label>
-                <select name="platform_type" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    @foreach ([
-                        'general' => 'General Micro-Job',
-                        'facebook_follow' => 'Facebook Page Follow',
-                        'facebook_like' => 'Facebook Post Like',
-                        'facebook_comment' => 'Facebook Post Comment',
-                        'facebook_share' => 'Facebook Post Share',
-                        'youtube_subscribe' => 'YouTube Channel Subscribe',
-                        'youtube_watch' => 'YouTube Video Watch (Timer)',
-                        'website_visit_ad' => 'Website Visit + Timer + Ad Click',
-                    ] as $val => $lbl)
-                        <option value="{{ $val }}" @selected(old('platform_type', $task?->platform_type ?? 'general') === $val)>{{ $lbl }}</option>
                     @endforeach
                 </select>
             </div>

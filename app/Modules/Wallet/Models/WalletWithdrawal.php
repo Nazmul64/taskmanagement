@@ -17,6 +17,9 @@ class WalletWithdrawal extends Model
         'payment_method_name',
         'account_number',
         'requested_amount',
+        'currency',
+        'input_amount',
+        'exchange_rate',
         'commission_percent',
         'commission_amount',
         'net_payable_amount',
@@ -30,6 +33,8 @@ class WalletWithdrawal extends Model
     {
         return [
             'requested_amount' => 'decimal:2',
+            'input_amount' => 'decimal:4',
+            'exchange_rate' => 'decimal:4',
             'commission_percent' => 'decimal:2',
             'commission_amount' => 'decimal:2',
             'net_payable_amount' => 'decimal:2',

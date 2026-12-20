@@ -92,7 +92,11 @@ class CustomerWalletController extends Controller
                 $proofPath
             );
 
-            return back()->with('success', "Deposit {$deposit->deposit_code} submitted! Once Admin approves, ৳{$deposit->amount} will be added to your wallet.");
+            $amtLabel = $deposit->currency === 'USDT'
+                ? '$'.number_format((float) $deposit->input_amount, 2).' USDT (≈ ৳'.number_format((float) $deposit->amount, 2).')'
+                : '৳'.number_format((float) $deposit->amount, 2);
+
+            return back()->with('success', "Deposit {$deposit->deposit_code} submitted! Once Admin approves, {$amtLabel} will be added to your wallet.");
         } catch (RuntimeException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -116,7 +120,11 @@ class CustomerWalletController extends Controller
                 $validated['account_number']
             );
 
-            return back()->with('success', "Withdrawal {$withdrawal->withdrawal_code} submitted! Commission: {$withdrawal->commission_percent}% (-৳{$withdrawal->commission_amount}), Net Payable: ৳{$withdrawal->net_payable_amount}.");
+            $netLabel = $withdrawal->currency === 'USDT'
+                ? '$'.number_format((float) $withdrawal->net_payable_amount / max(1, (float) $withdrawal->exchange_rate), 2).' USDT'
+                : '৳'.number_format((float) $withdrawal->net_payable_amount, 2);
+
+            return back()->with('success', "Withdrawal {$withdrawal->withdrawal_code} submitted! Commission: {$withdrawal->commission_percent}%, Net Payable: {$netLabel}.");
         } catch (RuntimeException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

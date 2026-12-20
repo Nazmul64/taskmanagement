@@ -70,11 +70,31 @@
             <a href="{{ route('admin.wallet.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.wallet.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Wallet, Deposits & Withdrawals</span>
             </a>
+            <a href="{{ route('admin.kyc.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.kyc.*') ? 'bg-sky-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+                <span>KYC & Blue Tick</span>
+            </a>
             <a href="{{ route('admin.audit.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.audit.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Admin Audit Logs</span>
             </a>
             <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.settings.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>App & Website Settings</span>
+            </a>
+            <a href="{{ route('admin.sliders.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.sliders.*') ? 'bg-emerald-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+                <span>Homepage Sliders</span>
+            </a>
+            <a href="{{ route('admin.support.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.support.*') ? 'bg-sky-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+                <span>Support & Telegram Bot</span>
+            </a>
+            @php
+                $adminUnreadChats = \Illuminate\Support\Facades\Schema::hasTable('support_messages')
+                    ? \App\Models\SupportMessage::where('sender_role', 'user')->where('is_read_by_admin', false)->count()
+                    : 0;
+            @endphp
+            <a href="{{ route('admin.livechat.index') }}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg {{ request()->routeIs('admin.livechat.*') ? 'bg-emerald-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+                <span>Live Support Chat</span>
+                @if($adminUnreadChats > 0)
+                    <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">{{ $adminUnreadChats }}</span>
+                @endif
             </a>
         </nav>
 

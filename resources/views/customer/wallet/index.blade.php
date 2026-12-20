@@ -16,7 +16,7 @@
                 </span>
                 <h2 class="font-bold text-amber-950 mt-1">Purchase a Subscription Package to Withdraw Your Earnings</h2>
                 <p class="text-sm text-amber-800 mt-0.5">
-                    Your free trial task rewards (৳{{ number_format($availableBalance, 2) }}) are safely stored in your wallet, but withdrawals are only unlocked once you activate a subscription package. You can deposit money below and buy a package right away!
+                    Your free trial task rewards ({{ $user->formatMoney($availableBalance) }}) are safely stored in your wallet, but withdrawals are only unlocked once you activate a subscription package. You can deposit money below and buy a package right away!
                 </p>
             </div>
             <a href="{{ route('customer.subscriptions.index') }}"
@@ -28,29 +28,44 @@
 
     <!-- Wallet Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-6 text-white shadow-sm">
-            <div class="text-xs font-medium text-emerald-100">Available Wallet Balance</div>
-            <div class="text-3xl font-extrabold mt-1">৳{{ number_format($availableBalance, 2) }}</div>
-            <div class="text-xs text-emerald-100 mt-2">
-                @if($canWithdraw)
-                    ✓ Eligible for withdrawal
-                @elseif($activeSub)
-                    Need ৳{{ number_format(max(0, $minWithdrawal - $availableBalance), 2) }} more to reach minimum withdrawal
-                @else
-                    Deposit money to buy a package & unlock withdrawals
-                @endif
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-6 text-white shadow-sm flex flex-col justify-between gap-4">
+            <div>
+                <div class="text-xs font-medium text-emerald-100">Available Wallet Balance ({{ $user->preferred_currency }})</div>
+                <div class="text-3xl font-extrabold mt-1">{{ $user->formatMoney($availableBalance) }}</div>
+                <div class="text-xs text-emerald-100 mt-2">
+                    @if($user->preferred_currency === 'USDT')
+                        Rate: 1 USDT = ৳{{ number_format(\App\Models\SiteSetting::current()->usdt_rate, 2) }} •
+                    @endif
+                    @if($canWithdraw)
+                        ✓ Eligible for withdrawal
+                    @elseif($activeSub)
+                        Need {{ $user->formatMoney(max(0, $minWithdrawal - $availableBalance)) }} more to reach min withdrawal
+                    @else
+                        Deposit money to buy a package & unlock withdrawals
+                    @endif
+                </div>
+            </div>
+            <div class="flex items-center gap-2.5 pt-1">
+                <a href="#deposit-section"
+                   class="flex-1 text-center px-3 py-2 rounded-xl bg-white text-emerald-700 text-xs font-bold hover:bg-emerald-50 shadow-sm transition">
+                    + Deposit
+                </a>
+                <a href="#withdraw-section"
+                   class="flex-1 text-center px-3 py-2 rounded-xl bg-slate-900/90 text-white text-xs font-bold hover:bg-slate-900 shadow-sm transition">
+                    ↗ Withdraw
+                </a>
             </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <div class="text-xs font-medium text-slate-500">Pending Earnings (Under Review)</div>
-            <div class="text-3xl font-extrabold text-amber-600 mt-1">৳{{ number_format($pendingEarnings, 2) }}</div>
+            <div class="text-3xl font-extrabold text-amber-600 mt-1">{{ $user->formatMoney($pendingEarnings) }}</div>
             <div class="text-xs text-slate-400 mt-2">Credited once Admin approves your submissions</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <div class="text-xs font-medium text-slate-500">Min Withdrawal Eligibility</div>
-            <div class="text-3xl font-extrabold text-slate-900 mt-1">৳{{ number_format($minWithdrawal, 2) }}</div>
+            <div class="text-3xl font-extrabold text-slate-900 mt-1">{{ $user->formatMoney($minWithdrawal) }}</div>
             <div class="text-xs text-slate-400 mt-2">
                 {{ $activeSub ? 'Based on '.$activeSub->plan->name : 'No active subscription' }}
             </div>
@@ -60,7 +75,7 @@
     <!-- Deposit (Add Money) + Withdrawal Request Forms -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Add Money / Deposit Form -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div id="deposit-section" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div>
                 <h2 class="text-lg font-bold text-slate-900">Deposit / Add Money to Wallet</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Send money to an Admin payment method below, upload screenshot + TrxID. Once Admin approves, balance is added to your wallet to buy packages.</p>
@@ -78,24 +93,29 @@
                             @foreach($depositMethods as $pm)
                                 <option value="{{ $pm->id }}"
                                         data-account="{{ $pm->account_number }}"
+                                        data-link="{{ $pm->payment_link }}"
+                                        data-image="{{ $pm->image_url }}"
+                                        data-name="{{ $pm->name }}"
+                                        data-currency="{{ $pm->currency ?? 'BDT' }}"
+                                        data-method-type="{{ $pm->method_type ?? 'mobile_banking' }}"
                                         data-type="{{ $pm->account_type }}"
                                         data-instructions="{{ $pm->instructions }}">
-                                    {{ $pm->name }} {{ $pm->account_number ? "({$pm->account_number})" : '' }}
+                                    {{ $pm->name }} [{{ $pm->currency ?? 'BDT' }}] {{ $pm->account_number ? "({$pm->account_number})" : '' }}
                                 </option>
                             @endforeach
                         </select>
-                        <div id="depositMethodInfo" class="mt-2 rounded-xl bg-indigo-50 border border-indigo-100 p-3 text-xs text-indigo-900 hidden"></div>
+                        <div id="depositMethodInfo" class="mt-2 rounded-xl bg-indigo-50 border border-indigo-200 p-3.5 text-xs text-indigo-950 space-y-1.5 hidden"></div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Amount (BDT) *</label>
-                            <input type="number" step="0.01" min="1" name="amount" value="{{ old('amount') }}" required placeholder="e.g. 5000"
+                            <label id="depositAmountLabel" class="block text-xs font-medium text-slate-700 mb-1">Amount (BDT) *</label>
+                            <input type="number" step="0.01" min="1" name="amount" value="{{ old('amount') }}" required placeholder="e.g. 500 or 20 USDT"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Your Sender Number *</label>
-                            <input type="text" name="sender_number" value="{{ old('sender_number', $user->phone) }}" required placeholder="017XXXXXXXX"
+                            <label id="depositSenderLabel" class="block text-xs font-medium text-slate-700 mb-1">Your Sender Number / Binance ID *</label>
+                            <input type="text" name="sender_number" value="{{ old('sender_number', $user->phone) }}" required placeholder="017XXXXXXXX / Binance ID"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                         </div>
                     </div>
@@ -120,7 +140,7 @@
         </div>
 
         <!-- Withdrawal Form with Live Commission Calculator -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div id="withdraw-section" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div>
                 <h2 class="text-lg font-bold text-slate-900">Withdraw Money</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Withdrawal commission is set dynamically by Admin per payment method.</p>
@@ -140,8 +160,10 @@
                         <select name="payment_method_id" id="withdrawMethodSelect" onchange="updateWithdrawCalc()" required
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500">
                             @foreach($withdrawalMethods as $pm)
-                                <option value="{{ $pm->id }}" data-commission="{{ (float) $pm->withdrawal_commission_percent }}">
-                                    {{ $pm->name }} ({{ rtrim(rtrim(number_format((float) $pm->withdrawal_commission_percent, 2), '0'), '.') }}% Commission)
+                                <option value="{{ $pm->id }}"
+                                        data-currency="{{ $pm->currency ?? 'BDT' }}"
+                                        data-commission="{{ (float) $pm->withdrawal_commission_percent }}">
+                                    {{ $pm->name }} [{{ $pm->currency ?? 'BDT' }}] ({{ rtrim(rtrim(number_format((float) $pm->withdrawal_commission_percent, 2), '0'), '.') }}% Commission)
                                 </option>
                             @endforeach
                         </select>
@@ -149,13 +171,13 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Withdraw Amount (Min ৳{{ number_format($minWithdrawal, 0) }}) *</label>
-                            <input type="number" step="0.01" min="{{ max(1, $minWithdrawal) }}" max="{{ $availableBalance }}" id="withdrawAmountInput" oninput="updateWithdrawCalc()" name="amount" required placeholder="e.g. 500"
+                            <label id="withdrawAmountLabel" class="block text-xs font-medium text-slate-700 mb-1">Withdraw Amount *</label>
+                            <input type="number" step="0.01" min="1" id="withdrawAmountInput" oninput="updateWithdrawCalc()" name="amount" required placeholder="Enter amount"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Your Receiving Account / Number *</label>
-                            <input type="text" name="account_number" value="{{ old('account_number', $user->phone) }}" required placeholder="017XXXXXXXX"
+                            <label id="withdrawAccountLabel" class="block text-xs font-medium text-slate-700 mb-1">Receiving Number / Binance ID / TRC20 *</label>
+                            <input type="text" name="account_number" value="{{ old('account_number', $user->phone) }}" required placeholder="017XXXXXXXX / Binance ID / TRC20"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                         </div>
                     </div>
@@ -189,7 +211,14 @@
                     @forelse($deposits as $d)
                         <div class="px-5 py-3 flex items-center justify-between gap-2">
                             <div>
-                                <div class="font-semibold text-slate-900">{{ $d->payment_method_name }} • ৳{{ number_format((float) $d->amount, 2) }}</div>
+                                <div class="font-semibold text-slate-900">
+                                    {{ $d->payment_method_name }} •
+                                    @if(($d->currency ?? 'BDT') === 'USDT')
+                                        ${{ number_format((float) $d->input_amount, 2) }} USDT <span class="text-slate-400 font-normal">(≈ ৳{{ number_format((float) $d->amount, 2) }})</span>
+                                    @else
+                                        ৳{{ number_format((float) $d->amount, 2) }}
+                                    @endif
+                                </div>
                                 <div class="text-slate-500 font-mono">{{ $d->deposit_code }} • TrxID: {{ $d->transaction_id }}</div>
                             </div>
                             <span class="px-2 py-0.5 rounded-full font-semibold {{ $d->status === 'approved' ? 'bg-emerald-100 text-emerald-700' : ($d->status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') }}">
@@ -209,7 +238,13 @@
                         <div class="px-5 py-3 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-semibold text-slate-900">{{ $w->payment_method_name }} ({{ $w->account_number }})</div>
-                                <div class="text-slate-500">Req: ৳{{ number_format((float) $w->requested_amount, 2) }} • Fee: {{ $w->commission_percent }}% • <strong class="text-emerald-700">Net: ৳{{ number_format((float) $w->net_payable_amount, 2) }}</strong></div>
+                                <div class="text-slate-500">
+                                    @if(($w->currency ?? 'BDT') === 'USDT')
+                                        Req: ${{ number_format((float) $w->input_amount, 2) }} USDT • Fee: {{ $w->commission_percent }}% • <strong class="text-emerald-700">Net: ${{ number_format((float) $w->net_payable_amount / max(1, (float) $w->exchange_rate), 2) }} USDT</strong>
+                                    @else
+                                        Req: ৳{{ number_format((float) $w->requested_amount, 2) }} • Fee: {{ $w->commission_percent }}% • <strong class="text-emerald-700">Net: ৳{{ number_format((float) $w->net_payable_amount, 2) }}</strong>
+                                    @endif
+                                </div>
                             </div>
                             <span class="px-2 py-0.5 rounded-full font-semibold {{ $w->status === 'approved' ? 'bg-emerald-100 text-emerald-700' : ($w->status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') }}">
                                 {{ ucfirst($w->status) }}
@@ -280,14 +315,43 @@ function updateDepositMethodInfo() {
     if (!sel || !box) return;
     const opt = sel.options[sel.selectedIndex];
     const acc = opt?.dataset?.account || '';
+    const link = opt?.dataset?.link || '';
+    const imgUrl = opt?.dataset?.image || '';
+    const pmName = opt?.dataset?.name || '';
+    const curr = opt?.dataset?.currency || 'BDT';
     const type = opt?.dataset?.type || '';
     const inst = opt?.dataset?.instructions || '';
-    if (!acc && !inst) {
+
+    const amtLbl = document.getElementById('depositAmountLabel');
+    const sndLbl = document.getElementById('depositSenderLabel');
+    if (amtLbl) amtLbl.textContent = curr === 'USDT' ? 'Amount (USDT $) *' : 'Amount (BDT ৳) *';
+    if (sndLbl) sndLbl.textContent = curr === 'USDT' ? 'Your Binance ID / Sender Wallet *' : 'Your Sender Number *';
+
+    if (!acc && !link && !inst && !imgUrl) {
         box.classList.add('hidden');
         return;
     }
     box.classList.remove('hidden');
-    box.innerHTML = `${acc ? `<div><strong>Send Money To:</strong> <span class="font-mono font-bold">${acc}</span> ${type ? `(${type})` : ''}</div>` : ''}${inst ? `<div class="mt-1">${inst}</div>` : ''}`;
+    let html = '';
+    if (imgUrl) {
+        html += `<div class="flex items-center gap-3 pb-1.5 border-b border-indigo-200/70">
+            <img src="${imgUrl}" alt="${pmName}" class="w-10 h-10 rounded-lg object-contain bg-white border border-indigo-200 p-0.5 shrink-0">
+            <div class="font-bold text-sm text-indigo-950">${pmName}</div>
+        </div>`;
+    }
+    if (acc) {
+        html += `<div class="flex items-center justify-between gap-2 flex-wrap">
+            <div><strong>${curr === 'USDT' ? 'Binance ID / TRC20 Address:' : 'Send Money To:'}</strong> <span class="font-mono font-bold select-all">${acc}</span> ${type ? `(${type})` : ''}</div>
+            <button type="button" onclick="navigator.clipboard?.writeText('${acc}'); window.showToast?.('success','Copied!','Payment ID/Address copied to clipboard.',2000)" class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold hover:bg-indigo-700">Copy</button>
+        </div>`;
+    }
+    if (link) {
+        html += `<div><a href="${link}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition">🔗 Open Binance / Payment Link ↗</a></div>`;
+    }
+    if (inst) {
+        html += `<div class="text-indigo-800">${inst}</div>`;
+    }
+    box.innerHTML = html;
 }
 
 function updateWithdrawCalc() {
@@ -296,12 +360,19 @@ function updateWithdrawCalc() {
     if (!sel || !amtInput) return;
     const opt = sel.options[sel.selectedIndex];
     const pct = parseFloat(opt?.dataset?.commission || 0) || 0;
+    const curr = opt?.dataset?.currency || 'BDT';
+    const sym = curr === 'USDT' ? '$' : '৳';
+    const suffix = curr === 'USDT' ? ' USDT' : '';
+    const amtLbl = document.getElementById('withdrawAmountLabel');
+    const accLbl = document.getElementById('withdrawAccountLabel');
+    if (amtLbl) amtLbl.textContent = curr === 'USDT' ? 'Withdraw Amount (USDT $) *' : 'Withdraw Amount (BDT ৳) *';
+    if (accLbl) accLbl.textContent = curr === 'USDT' ? 'Your Binance ID / TRC20 Wallet Address *' : 'Your Receiving Account / Number *';
     const amt = parseFloat(amtInput.value || 0) || 0;
     const comm = (amt * pct) / 100;
     const net = Math.max(0, amt - comm);
     document.getElementById('wCommPct').textContent = pct;
-    document.getElementById('wCommAmt').textContent = '-৳' + comm.toFixed(2);
-    document.getElementById('wNetAmt').textContent = '৳' + net.toFixed(2);
+    document.getElementById('wCommAmt').textContent = '-' + sym + comm.toFixed(2) + suffix;
+    document.getElementById('wNetAmt').textContent = sym + net.toFixed(2) + suffix;
 }
 
 updateDepositMethodInfo();

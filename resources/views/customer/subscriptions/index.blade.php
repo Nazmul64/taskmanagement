@@ -99,7 +99,9 @@
                 @endphp
                 <div class="bg-white rounded-2xl border {{ $isCurrent ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200' }} shadow-sm flex flex-col overflow-hidden">
                     @if($plan->image_url)
-                        <img src="{{ $plan->image_url }}" alt="{{ $plan->name }}" class="w-full h-40 object-cover">
+                        <div class="w-full bg-slate-50 border-b border-slate-100">
+                            <img src="{{ $plan->image_url }}" loading="lazy" alt="{{ $plan->name }}" class="w-full h-auto object-contain block">
+                        </div>
                     @endif
                     <div class="p-6 flex-1 flex flex-col">
                         <div class="flex items-start justify-between gap-2">

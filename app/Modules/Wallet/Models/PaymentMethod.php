@@ -8,10 +8,16 @@ class PaymentMethod extends Model
 {
     protected $table = 'payment_methods';
 
+    protected $appends = ['image_url'];
+
     protected $fillable = [
         'name',
+        'image',
         'code',
+        'method_type',
+        'currency',
         'account_number',
+        'payment_link',
         'account_type',
         'instructions',
         'supports_deposit',
@@ -20,6 +26,21 @@ class PaymentMethod extends Model
         'is_active',
         'display_order',
     ];
+
+    public function getImageUrlAttribute(): ?string
+    {
+        if (! $this->image) {
+            return null;
+        }
+        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+            return $this->image;
+        }
+        if (str_starts_with($this->image, 'uploads/')) {
+            return asset($this->image);
+        }
+
+        return asset('storage/'.$this->image);
+    }
 
     protected function casts(): array
     {

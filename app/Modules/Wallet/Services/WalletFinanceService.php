@@ -44,17 +44,35 @@ class WalletFinanceService
             throw new RuntimeException('Deposit amount must be greater than zero.');
         }
 
-        return WalletDeposit::create([
+        $currency = strtoupper($method->currency ?: 'BDT');
+        $rate = 1.0;
+        $bdtAmount = round($amount, 2);
+
+        if ($currency === 'USDT') {
+            $rate = \App\Models\SiteSetting::current()->usdt_rate;
+            $bdtAmount = round($amount * $rate, 2);
+        }
+
+        $deposit = WalletDeposit::create([
             'deposit_code' => 'DEP-'.now()->format('Ymd').'-'.strtoupper(Str::random(6)),
             'user_id' => $user->id,
             'payment_method_id' => $method->id,
             'payment_method_name' => $method->name,
-            'amount' => round($amount, 2),
+            'amount' => $bdtAmount,
+            'currency' => $currency,
+            'input_amount' => round($amount, 4),
+            'exchange_rate' => $rate,
             'sender_number' => $senderNumber,
             'transaction_id' => $transactionId,
             'payment_proof' => $proofPath,
             'status' => 'pending',
         ]);
+
+        dispatch(function () use ($deposit, $user) {
+            \App\Services\TelegramNotifier::notifyDeposit($deposit, $user);
+        })->afterResponse();
+
+        return $deposit;
     }
 
     /**
@@ -266,28 +284,44 @@ class WalletFinanceService
             throw new RuntimeException('Withdrawal is locked. You must purchase and activate a subscription package before withdrawing.');
         }
 
+        $currency = strtoupper($method->currency ?: 'BDT');
+        $rate = 1.0;
+        $inputAmount = round($requestedAmount, 4);
+        $bdtRequestedAmount = round($requestedAmount, 2);
+
+        if ($currency === 'USDT') {
+            $rate = \App\Models\SiteSetting::current()->usdt_rate;
+            $bdtRequestedAmount = round($requestedAmount * $rate, 2);
+        }
+
         $minWithdrawal = (float) $activeSub->plan->min_withdrawal_eligibility;
-        if ($requestedAmount < $minWithdrawal) {
-            throw new RuntimeException("Minimum withdrawal amount for your package is ৳{$minWithdrawal}.");
+        if ($bdtRequestedAmount < $minWithdrawal) {
+            $minDisplay = $currency === 'USDT'
+                ? '$'.number_format($minWithdrawal / $rate, 2).' USDT'
+                : '৳'.number_format($minWithdrawal, 2);
+            throw new RuntimeException("Minimum withdrawal amount for your package is {$minDisplay}.");
         }
 
         $commissionPct = (float) $method->withdrawal_commission_percent;
-        $commissionAmount = round($requestedAmount * $commissionPct / 100, 2);
-        $netPayable = round($requestedAmount - $commissionAmount, 2);
+        $commissionAmount = round($bdtRequestedAmount * $commissionPct / 100, 2);
+        $netPayable = round($bdtRequestedAmount - $commissionAmount, 2);
 
         if ($netPayable <= 0) {
             throw new RuntimeException('Net payable amount after commission must be greater than zero.');
         }
 
-        return DB::transaction(function () use ($user, $method, $requestedAmount, $accountNumber, $commissionPct, $commissionAmount, $netPayable) {
+        return DB::transaction(function () use ($user, $method, $bdtRequestedAmount, $currency, $inputAmount, $rate, $accountNumber, $commissionPct, $commissionAmount, $netPayable) {
             $lockedUser = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
             $before = (float) $lockedUser->wallet_balance;
 
-            if ($before < $requestedAmount) {
-                throw new RuntimeException("Insufficient wallet balance. Available: ৳{$before}.");
+            if ($before < $bdtRequestedAmount) {
+                $availDisplay = $currency === 'USDT'
+                    ? '$'.number_format($before / $rate, 2).' USDT'
+                    : '৳'.number_format($before, 2);
+                throw new RuntimeException("Insufficient wallet balance. Available: {$availDisplay}.");
             }
 
-            $after = round($before - $requestedAmount, 2);
+            $after = round($before - $bdtRequestedAmount, 2);
 
             $withdrawal = WalletWithdrawal::create([
                 'withdrawal_code' => 'WDR-'.now()->format('Ymd').'-'.strtoupper(Str::random(6)),
@@ -295,7 +329,10 @@ class WalletFinanceService
                 'payment_method_id' => $method->id,
                 'payment_method_name' => $method->name,
                 'account_number' => $accountNumber,
-                'requested_amount' => round($requestedAmount, 2),
+                'requested_amount' => $bdtRequestedAmount,
+                'currency' => $currency,
+                'input_amount' => $inputAmount,
+                'exchange_rate' => $rate,
                 'commission_percent' => $commissionPct,
                 'commission_amount' => $commissionAmount,
                 'net_payable_amount' => $netPayable,
@@ -309,15 +346,19 @@ class WalletFinanceService
                 'reference_id' => $withdrawal->id,
                 'type' => 'withdrawal',
                 'direction' => 'debit',
-                'amount' => round($requestedAmount, 2),
+                'amount' => $bdtRequestedAmount,
                 'balance_before' => $before,
                 'balance_after' => $after,
                 'status' => 'completed',
-                'description' => "Withdrawal request ({$withdrawal->withdrawal_code}) via {$method->name} — Commission: {$commissionPct}% (৳{$commissionAmount}), Net: ৳{$netPayable}",
+                'description' => "Withdrawal request ({$withdrawal->withdrawal_code}) via {$method->name} ({$inputAmount} {$currency}) — Commission: {$commissionPct}% (৳{$commissionAmount}), Net: ৳{$netPayable}",
             ]);
 
             $lockedUser->wallet_balance = $after;
             $lockedUser->save();
+
+            dispatch(function () use ($withdrawal, $lockedUser) {
+                \App\Services\TelegramNotifier::notifyWithdrawal($withdrawal, $lockedUser);
+            })->afterResponse();
 
             return $withdrawal;
         });

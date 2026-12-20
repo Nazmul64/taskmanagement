@@ -28,10 +28,14 @@ class User extends Authenticatable
         'email',
         'phone',
         'country',
+        'currency',
         'avatar',
         'password',
         'role',
         'is_active',
+        'kyc_status',
+        'kyc_verified',
+        'kyc_verified_at',
         'referral_suspended',
         'wallet_balance',
         'referral_balance',
@@ -53,6 +57,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'kyc_verified' => 'boolean',
+            'kyc_verified_at' => 'datetime',
             'referral_suspended' => 'boolean',
             'wallet_balance' => 'decimal:2',
             'referral_balance' => 'decimal:2',
@@ -60,6 +66,23 @@ class User extends Authenticatable
             'client_total_spent' => 'decimal:2',
             'client_max_active_jobs' => 'integer',
         ];
+    }
+
+    public function kycSubmissions(): HasMany
+    {
+        return $this->hasMany(KycSubmission::class)->latest();
+    }
+
+    public function getPreferredCurrencyAttribute(): string
+    {
+        $code = strtoupper(trim((string) ($this->currency ?: 'BDT')));
+
+        return \App\Support\CurrencyHelper::isValidCode($code) ? $code : 'BDT';
+    }
+
+    public function formatMoney(float $bdtAmount): string
+    {
+        return SiteSetting::current()->formatMoney($bdtAmount, $this->preferred_currency);
     }
 
     public function getAvatarUrlAttribute(): ?string

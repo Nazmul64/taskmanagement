@@ -16,6 +16,9 @@ class WalletDeposit extends Model
         'payment_method_id',
         'payment_method_name',
         'amount',
+        'currency',
+        'input_amount',
+        'exchange_rate',
         'sender_number',
         'transaction_id',
         'payment_proof',
@@ -29,6 +32,8 @@ class WalletDeposit extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'input_amount' => 'decimal:4',
+            'exchange_rate' => 'decimal:4',
             'reviewed_at' => 'datetime',
         ];
     }

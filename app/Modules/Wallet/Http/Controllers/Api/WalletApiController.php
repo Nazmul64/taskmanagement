@@ -30,8 +30,12 @@ class WalletApiController extends Controller
             ->map(fn (PaymentMethod $m) => [
                 'id' => $m->id,
                 'name' => $m->name,
+                'image_url' => $m->image_url,
                 'code' => $m->code,
+                'method_type' => $m->method_type ?? 'mobile_banking',
+                'currency' => $m->currency ?? 'BDT',
                 'account_number' => $m->account_number,
+                'payment_link' => $m->payment_link,
                 'account_type' => $m->account_type,
                 'instructions' => $m->instructions,
                 'supports_deposit' => (bool) $m->supports_deposit,
@@ -71,11 +75,20 @@ class WalletApiController extends Controller
             ->orderBy('id')
             ->get();
 
+        $settings = \App\Models\SiteSetting::current();
+        $userCurrency = $user->preferred_currency;
+
         return response()->json([
+            'currency' => $userCurrency,
+            'usdt_to_bdt_rate' => $settings->usdt_rate,
             'available_balance' => (float) $user->wallet_balance,
+            'available_balance_display' => $settings->convertFromBdt((float) $user->wallet_balance, $userCurrency),
+            'available_balance_formatted' => $settings->formatMoney((float) $user->wallet_balance, $userCurrency),
             'pending_earnings' => round($pendingEarnings, 2),
+            'pending_earnings_formatted' => $settings->formatMoney($pendingEarnings, $userCurrency),
             'has_active_subscription' => $activeSub !== null,
             'min_withdrawal_eligibility' => $activeSub ? (float) $activeSub->plan->min_withdrawal_eligibility : 0,
+            'min_withdrawal_formatted' => $settings->formatMoney($activeSub ? (float) $activeSub->plan->min_withdrawal_eligibility : 0, $userCurrency),
             'can_withdraw' => $activeSub !== null && (float) $user->wallet_balance >= (float) $activeSub->plan->min_withdrawal_eligibility,
             'withdrawal_locked_reason' => $activeSub === null
                 ? 'Purchase and activate a subscription package to withdraw your wallet balance.'
@@ -140,7 +153,7 @@ class WalletApiController extends Controller
             );
 
             return response()->json([
-                'message' => "Withdrawal request {$withdrawal->withdrawal_code} submitted! Net payable after {$withdrawal->commission_percent}% commission: ৳{$withdrawal->net_payable_amount}.",
+                'message' => "Withdrawal request {$withdrawal->withdrawal_code} submitted! Commission: {$withdrawal->commission_percent}%.",
                 'withdrawal' => $withdrawal,
             ], 201);
         } catch (RuntimeException $e) {

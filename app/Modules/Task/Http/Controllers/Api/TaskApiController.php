@@ -40,8 +40,16 @@ class TaskApiController extends Controller
             ->whereIn('status', ['pending', 'under_review'])
             ->sum('requested_reward');
 
+        $settings = \App\Models\SiteSetting::current();
+        $curr = $user->preferred_currency;
+
         return response()->json([
             'user_name' => $user->name,
+            'country' => $user->country ?? 'Bangladesh',
+            'currency' => $curr,
+            'usdt_to_bdt_rate' => $settings->usdt_rate,
+            'kyc_status' => $user->kyc_status ?? 'unverified',
+            'kyc_verified' => (bool) $user->kyc_verified,
             'active_subscription' => $sub !== null,
             'is_free_trial_mode' => $slotSummary['is_free_trial_mode'],
             'free_trial_slots' => [
@@ -68,8 +76,12 @@ class TaskApiController extends Controller
             'pending_reviews' => $pendingReviews,
             'approved_tasks' => $approvedTasks,
             'today_approved_earnings' => round($todayApprovedEarnings, 2),
+            'today_approved_earnings_formatted' => $settings->formatMoney($todayApprovedEarnings, $curr),
             'available_wallet_balance' => (float) $user->wallet_balance,
+            'available_wallet_balance_display' => $settings->convertFromBdt((float) $user->wallet_balance, $curr),
+            'available_wallet_balance_formatted' => $settings->formatMoney((float) $user->wallet_balance, $curr),
             'pending_earnings' => round($pendingEarnings, 2),
+            'pending_earnings_formatted' => $settings->formatMoney($pendingEarnings, $curr),
             'unread_notifications' => $user->platformNotifications()->where('is_read', false)->count(),
         ]);
     }

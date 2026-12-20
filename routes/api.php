@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\KycApiController;
 use App\Http\Controllers\Api\SettingsApiController;
+use App\Http\Controllers\Api\SupportApiController;
 use App\Modules\Referral\Http\Controllers\Api\ReferralApiController;
 use App\Modules\Subscription\Http\Controllers\Api\SubscriptionApiController;
 use App\Modules\Task\Http\Controllers\Api\ClientAndLeaderboardApiController;
@@ -16,14 +18,20 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::get('/subscriptions/plans', [SubscriptionApiController::class, 'plans']);
 Route::get('/payment-methods', [WalletApiController::class, 'paymentMethods']);
 Route::get('/settings', [SettingsApiController::class, 'show']);
+Route::get('/sliders', [SettingsApiController::class, 'sliders']);
+Route::get('/support/channels', [SupportApiController::class, 'channels']);
 Route::post('/v1/referral/validate-code', [ReferralApiController::class, 'validateCode']);
 Route::get('/v1/referral/levels', [ReferralApiController::class, 'levels']);
 
 Route::middleware('auth:sanctum')->group(function () {
-    // Auth & Profile Picture
+    // Auth, Profile Picture & KYC Verification
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/profile', [AuthController::class, 'updateProfile']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/kyc', [KycApiController::class, 'index']);
+    Route::post('/kyc', [KycApiController::class, 'store']);
+    Route::get('/support/messages', [SupportApiController::class, 'messages']);
+    Route::post('/support/messages', [SupportApiController::class, 'send']);
 
     // User Dashboard (Dynamic Single Source of Truth)
     Route::get('/dashboard', [TaskApiController::class, 'dashboard']);

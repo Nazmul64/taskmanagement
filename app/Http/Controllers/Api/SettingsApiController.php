@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
+use App\Models\Slider;
 use Illuminate\Http\JsonResponse;
 
 class SettingsApiController extends Controller
@@ -21,7 +22,20 @@ class SettingsApiController extends Controller
                 'app_logo_url' => $s->app_logo_url,
                 'website_logo_url' => $s->website_logo_url,
                 'website_favicon_url' => $s->website_favicon_url,
+                'usdt_to_bdt_rate' => $s->usdt_rate,
             ],
         ]);
+    }
+
+    public function sliders(): JsonResponse
+    {
+        $sliders = Slider::activeCached()->map(fn (Slider $sl) => [
+            'id' => $sl->id,
+            'image_url' => $sl->image_url,
+            'link_url' => $sl->link_url,
+            'display_order' => (int) $sl->display_order,
+        ])->values();
+
+        return response()->json(['sliders' => $sliders]);
     }
 }

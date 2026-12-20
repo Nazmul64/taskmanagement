@@ -2,14 +2,19 @@
 
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\KycAdminController;
 use App\Http\Controllers\Admin\SiteSettingController;
+use App\Http\Controllers\Admin\SliderAdminController;
+use App\Http\Controllers\Admin\SupportAdminController;
 use App\Http\Controllers\Web\ClientPortalController;
 use App\Http\Controllers\Web\CustomerAuthController;
 use App\Http\Controllers\Web\CustomerDashboardController;
+use App\Http\Controllers\Web\CustomerKycController;
 use App\Http\Controllers\Web\CustomerProfileController;
 use App\Http\Controllers\Web\CustomerReferralController;
 use App\Http\Controllers\Web\CustomerSubmissionController;
 use App\Http\Controllers\Web\CustomerSubscriptionController;
+use App\Http\Controllers\Web\CustomerSupportController;
 use App\Http\Controllers\Web\CustomerTaskController;
 use App\Http\Controllers\Web\CustomerWalletController;
 use App\Http\Controllers\Web\LeaderboardController;
@@ -71,6 +76,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/referral', [CustomerReferralController::class, 'index'])->name('customer.referral.index');
     Route::get('/profile', [CustomerProfileController::class, 'index'])->name('customer.profile.index');
     Route::post('/profile', [CustomerProfileController::class, 'update'])->name('customer.profile.update');
+    Route::get('/kyc', [CustomerKycController::class, 'index'])->name('customer.kyc.index');
+    Route::post('/kyc', [CustomerKycController::class, 'store'])->name('customer.kyc.store');
+    Route::get('/support', [CustomerSupportController::class, 'index'])->name('customer.support.index');
+    Route::get('/support/messages', [CustomerSupportController::class, 'messages'])->name('customer.support.messages');
+    Route::post('/support/messages', [CustomerSupportController::class, 'send'])->name('customer.support.send');
     Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('customer.leaderboard.index');
 
     // Client Mode (Post Micro-Jobs using Wallet Balance)
@@ -161,6 +171,32 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/users', [ReferralAdminController::class, 'users'])->name('users');
             Route::post('/users/{user}/toggle-suspend', [ReferralAdminController::class, 'toggleUserReferralSuspension'])->name('users.toggle_suspend');
         });
+
+        // KYC Verification Management
+        Route::get('kyc', [KycAdminController::class, 'index'])->name('kyc.index');
+        Route::get('kyc/{kyc}', [KycAdminController::class, 'show'])->name('kyc.show');
+        Route::post('kyc/{kyc}/approve', [KycAdminController::class, 'approve'])->name('kyc.approve');
+        Route::post('kyc/{kyc}/reject', [KycAdminController::class, 'reject'])->name('kyc.reject');
+
+        // Homepage & App Image-Only Sliders
+        Route::get('sliders', [SliderAdminController::class, 'index'])->name('sliders.index');
+        Route::post('sliders', [SliderAdminController::class, 'store'])->name('sliders.store');
+        Route::post('sliders/{slider}/toggle', [SliderAdminController::class, 'toggle'])->name('sliders.toggle');
+        Route::post('sliders/{slider}/reorder', [SliderAdminController::class, 'reorder'])->name('sliders.reorder');
+        Route::delete('sliders/{slider}', [SliderAdminController::class, 'destroy'])->name('sliders.destroy');
+
+        // Customer Support Channels (Telegram / WhatsApp), Bot Alerts & Live Chat
+        Route::get('support', [SupportAdminController::class, 'index'])->name('support.index');
+        Route::post('support/channels', [SupportAdminController::class, 'storeChannel'])->name('support.channels.store');
+        Route::put('support/channels/{channel}', [SupportAdminController::class, 'updateChannel'])->name('support.channels.update');
+        Route::post('support/channels/{channel}/toggle', [SupportAdminController::class, 'toggleChannel'])->name('support.channels.toggle');
+        Route::delete('support/channels/{channel}', [SupportAdminController::class, 'destroyChannel'])->name('support.channels.destroy');
+        Route::post('support/telegram', [SupportAdminController::class, 'updateTelegram'])->name('support.telegram.update');
+        Route::post('support/telegram/test', [SupportAdminController::class, 'testTelegram'])->name('support.telegram.test');
+
+        Route::get('live-chat', [SupportAdminController::class, 'liveChatIndex'])->name('livechat.index');
+        Route::get('live-chat/{user}', [SupportAdminController::class, 'liveChatThread'])->name('livechat.thread');
+        Route::post('live-chat/{user}', [SupportAdminController::class, 'replyLiveChat'])->name('livechat.reply');
 
         // Audit & System Settings
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit.index');

@@ -48,12 +48,22 @@
                     </div>
 
                     <div class="space-y-2 text-center sm:text-left">
-                        <div class="font-bold text-slate-900 text-lg">{{ $user->name }}</div>
-                        <div class="text-xs text-slate-500">{{ $user->email }} • {{ $user->phone }}</div>
-                        <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition">
-                            <span>Change Profile Picture</span>
-                            <input type="file" name="avatar" accept="image/*" onchange="previewAvatar(this)" class="hidden">
-                        </label>
+                        <div class="font-bold text-slate-900 text-lg flex items-center justify-center sm:justify-start gap-1.5">
+                            <span>{{ $user->name }}</span>
+                            @if($user->kyc_verified)
+                                @include('partials.verified-badge')
+                            @endif
+                        </div>
+                        <div class="text-xs text-slate-500">{{ $user->email }} • {{ $user->phone }} • {{ $user->country }} ({{ $user->preferred_currency }})</div>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition">
+                                <span>Change Profile Picture</span>
+                                <input type="file" name="avatar" accept="image/*" onchange="previewAvatar(this)" class="hidden">
+                            </label>
+                            <a href="{{ route('customer.kyc.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl {{ $user->kyc_verified ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-sky-600 text-white hover:bg-sky-700' }} text-xs font-semibold transition">
+                                {{ $user->kyc_verified ? '✓ KYC Verified (Blue Tick)' : ($user->kyc_status === 'pending' ? '⏳ KYC Pending Review' : 'Submit KYC for Blue Tick →') }}
+                            </a>
+                        </div>
                     </div>
                 </div>
 
