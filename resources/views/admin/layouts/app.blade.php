@@ -58,8 +58,19 @@
             <a href="{{ route('admin.subcategories.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.subcategories.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Task Subcategories</span>
             </a>
-            <a href="{{ route('admin.tasks.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.tasks.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+            <a href="{{ route('admin.tasks.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.tasks.*') && request()->query('filter') !== 'client' ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Tasks & Rewards</span>
+            </a>
+            @php
+                $pendingClientJobsCount = \Illuminate\Support\Facades\Schema::hasTable('tasks')
+                    ? \App\Modules\Task\Models\Task::whereNotNull('client_user_id')->where('approval_status', 'pending_admin')->count()
+                    : 0;
+            @endphp
+            <a href="{{ route('admin.tasks.index', ['filter' => 'client']) }}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg {{ request()->routeIs('admin.tasks.index') && request()->query('filter') === 'client' ? 'bg-emerald-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+                <span>Client Posts</span>
+                @if($pendingClientJobsCount > 0)
+                    <span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">{{ $pendingClientJobsCount }}</span>
+                @endif
             </a>
             <a href="{{ route('admin.submissions.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.submissions.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Task Submissions Review</span>

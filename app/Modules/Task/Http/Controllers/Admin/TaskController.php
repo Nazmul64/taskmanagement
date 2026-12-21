@@ -20,16 +20,20 @@ class TaskController extends Controller
         private readonly ClientJobService $clientJobService
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filter = (string) $request->query('filter', 'all');
+
         $tasks = Task::with(['category', 'client'])
             ->withCount('submissions')
+            ->when($filter === 'client', fn ($q) => $q->whereNotNull('client_user_id'))
             ->orderByRaw("CASE WHEN approval_status = 'pending_admin' THEN 0 ELSE 1 END")
             ->orderBy('display_order')
             ->orderBy('id')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('admin.tasks.index', compact('tasks'));
+        return view('admin.tasks.index', compact('tasks', 'filter'));
     }
 
     public function create(): View
