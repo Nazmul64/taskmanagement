@@ -230,17 +230,6 @@
         @yield('content')
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 mt-12">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <div>&copy; {{ date('Y') }} {{ $siteSettings->website_name ?? 'Task Platform' }}. Work seamlessly on Web & Mobile App.</div>
-            <div class="flex items-center gap-4">
-                <a href="{{ route('home') }}" class="hover:text-indigo-600">Home</a>
-                <a href="{{ route('admin.login') }}" class="hover:text-indigo-600">Admin Panel</a>
-            </div>
-        </div>
-    </footer>
-
     @include('partials.toast-alert')
 
     @stack('scripts')
