@@ -55,7 +55,7 @@ class SubscriptionPlanController extends Controller
 
     public function update(Request $request, SubscriptionPlan $plan): RedirectResponse
     {
-        $validated = $this->normalizePlanData($request, $this->validatePlan($request));
+        $validated = $this->normalizePlanData($request, $this->validatePlan($request), $plan);
 
         if ($request->hasFile('image')) {
             $validated['image'] = $this->storePlanImage($request);
@@ -67,7 +67,7 @@ class SubscriptionPlanController extends Controller
         return redirect()->route('admin.plans.index')->with('success', 'Subscription package updated successfully.');
     }
 
-    private function normalizePlanData(Request $request, array $validated): array
+    private function normalizePlanData(Request $request, array $validated, ?SubscriptionPlan $existing = null): array
     {
         $validated['price_bdt'] = (float) ($validated['price_bdt'] ?? 0);
         $validated['profit_percentage'] = (float) ($validated['profit_percentage'] ?? 0);
@@ -79,7 +79,9 @@ class SubscriptionPlanController extends Controller
         $validated['has_website_visit'] = $request->boolean('has_website_visit');
         $validated['website_visit_timer_seconds'] = (int) ($validated['website_visit_timer_seconds'] ?? 0);
         $validated['status'] = $validated['status'] ?: 'active';
-        $validated['display_order'] = (int) ($validated['display_order'] ?? 0);
+        $validated['display_order'] = array_key_exists('display_order', $validated) && $validated['display_order'] !== null
+            ? (int) $validated['display_order']
+            : ($existing ? (int) $existing->display_order : ((int) SubscriptionPlan::max('display_order') + 1));
 
         return $validated;
     }

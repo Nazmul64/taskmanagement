@@ -60,7 +60,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Per-Task Reward (BDT)</label>
                 <input type="number" step="0.01" min="0" id="perTaskRewardInput" name="per_task_reward" value="{{ old('per_task_reward', $plan?->per_task_reward) }}" oninput="updateProfitPreview()" placeholder="e.g. 200 (10 tasks = ৳2,000)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -70,11 +70,6 @@
                 <label class="block text-sm font-medium text-slate-700 mb-1">Task Reset Cooldown (Hours)</label>
                 <input type="number" min="1" max="168" name="task_reset_hours" value="{{ old('task_reset_hours', $plan?->task_reset_hours ?? 12) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <p class="text-[11px] text-slate-500 mt-1">Hours to lock tasks after completing daily limit (e.g. 12h or 24h).</p>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Min Withdrawal Eligibility (Optional)</label>
-                <input type="number" step="0.01" min="0" name="min_withdrawal_eligibility" value="{{ old('min_withdrawal_eligibility', $plan?->min_withdrawal_eligibility ?? 0) }}" placeholder="0 (Optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <p class="text-[11px] text-slate-500 mt-1">খালি বা 0 রাখলে কোনো প্যাকেজ লিমিট থাকবে না (পেমেন্ট মেথডের Min/Max প্রযোজ্য হবে)।</p>
             </div>
         </div>
 
@@ -154,17 +149,13 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Package Status *</label>
                 <select name="status" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="active" @selected(old('status', $plan?->status ?? 'active') === 'active')>Active</option>
                     <option value="inactive" @selected(old('status', $plan?->status) === 'inactive')>Inactive</option>
                 </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Display Order (Optional)</label>
-                <input type="number" min="0" name="display_order" value="{{ old('display_order', $plan?->display_order ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Package Image (`public/uploads/subscription`)</label>
