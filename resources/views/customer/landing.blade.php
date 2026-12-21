@@ -146,10 +146,6 @@
                                         <span class="font-semibold">{{ $plan->total_task_limit }} tasks</span>
                                     </li>
                                 @endif
-                                <li class="flex items-center justify-between">
-                                    <span class="text-slate-500">Min Withdrawal</span>
-                                    <span class="font-semibold">৳{{ number_format((float) $plan->min_withdrawal_eligibility, 2) }}</span>
-                                </li>
                                 @foreach($plan->features as $feature)
                                     <li class="flex items-center justify-between">
                                         <span class="text-slate-500">{{ $feature->feature_label }}</span>
