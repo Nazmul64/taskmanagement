@@ -82,18 +82,18 @@
                             </td>
                             <td class="px-4 py-3">
                                 <div class="font-medium text-slate-800">{{ $row['name'] }}</div>
-                                <details class="mt-1">
-                                    <summary class="text-[11px] font-semibold text-indigo-600 cursor-pointer hover:underline">Rename</summary>
-                                    <form method="POST" action="{{ route('admin.subcategories.update', $row['category']) }}" class="mt-2 flex items-center gap-2">
-                                        @csrf
-                                        @method('PUT')
-                                        <input type="hidden" name="old_name" value="{{ $row['name'] }}">
-                                        <input type="text" name="new_name" value="{{ $row['name'] }}" required class="rounded border border-slate-300 px-2.5 py-1 text-xs flex-1 min-w-[180px]">
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Save</button>
-                                    </form>
-                                </details>
                             </td>
-                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                                <button type="button"
+                                        data-edit="{{ json_encode([
+                                            'action' => route('admin.subcategories.update', $row['category']),
+                                            'category' => $row['category']->name,
+                                            'name' => $row['name'],
+                                        ]) }}"
+                                        onclick="openSubEditModal(JSON.parse(this.dataset.edit))"
+                                        class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">
+                                    Edit
+                                </button>
                                 <form method="POST" action="{{ route('admin.subcategories.destroy', $row['category']) }}" onsubmit="return confirm('Delete subcategory &quot;{{ addslashes($row['name']) }}&quot; from {{ addslashes($row['category']->name) }}?')" class="inline">
                                     @csrf
                                     @method('DELETE')
@@ -114,4 +114,42 @@
         </div>
     </div>
 </div>
+
+<!-- Edit Subcategory Modal -->
+<div id="subEditModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeSubEditModal()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="font-bold text-slate-900">Edit Subcategory</h3>
+                <p id="subEditCategoryLabel" class="text-xs text-indigo-600 font-medium"></p>
+            </div>
+            <button type="button" onclick="closeSubEditModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+        </div>
+        <form id="subEditForm" method="POST" class="p-5 space-y-4">
+            @csrf @method('PUT')
+            <input type="hidden" name="old_name" id="subEditOldName">
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Subcategory Name *</label>
+                <input type="text" name="new_name" id="subEditNewName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeSubEditModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openSubEditModal(data) {
+        document.getElementById('subEditForm').action = data.action;
+        document.getElementById('subEditCategoryLabel').textContent = data.category;
+        document.getElementById('subEditOldName').value = data.name;
+        document.getElementById('subEditNewName').value = data.name;
+        document.getElementById('subEditModal').classList.remove('hidden');
+    }
+    function closeSubEditModal() {
+        document.getElementById('subEditModal').classList.add('hidden');
+    }
+</script>
 @endsection

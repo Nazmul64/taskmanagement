@@ -108,40 +108,6 @@
                         @if($method->instructions)
                             <div class="text-xs text-slate-500 mt-0.5 max-w-md">{{ $method->instructions }}</div>
                         @endif
-
-                        <details class="mt-2">
-                            <summary class="text-xs font-semibold text-indigo-600 cursor-pointer hover:underline">Edit Details / Upload Logo</summary>
-                            <form method="POST" action="{{ route('admin.payment_methods.update', $method) }}" enctype="multipart/form-data" class="mt-2 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2 max-w-xl">
-                                @csrf @method('PUT')
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                    <input type="text" name="name" value="{{ $method->name }}" required placeholder="Method Name" class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                                    <input type="text" name="method_type" list="pmTypesList" value="{{ $method->method_type }}" placeholder="Type (bKash/Nagad/Binance)" class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                                    <select name="currency" class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                                        @foreach(['BDT', 'USDT', 'BOTH'] as $ck)
-                                            <option value="{{ $ck }}" @selected(($method->currency ?? 'BDT') === $ck)>{{ $ck }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <input type="text" name="account_number" value="{{ $method->account_number }}" placeholder="Account # / Binance ID / TRC20 Address" class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono">
-                                    <input type="text" name="account_type" value="{{ $method->account_type }}" placeholder="Network / Account Type" class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                                </div>
-                                <input type="text" name="payment_link" value="{{ $method->payment_link }}" placeholder="Binance Pay Link / Payment URL (https://...)" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                                <input type="text" name="instructions" value="{{ $method->instructions }}" placeholder="Customer Instructions" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                                <div>
-                                    <label class="text-[11px] font-semibold text-slate-600 block mb-0.5">Replace Logo Image (`public/uploads/payment_method/`)</label>
-                                    <input type="file" name="image" accept="image/*" class="text-xs">
-                                </div>
-                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                    <div class="flex items-center gap-3 text-xs">
-                                        <label class="inline-flex items-center gap-1"><input type="checkbox" name="supports_deposit" value="1" @checked($method->supports_deposit)> Deposit</label>
-                                        <label class="inline-flex items-center gap-1"><input type="checkbox" name="supports_withdrawal" value="1" @checked($method->supports_withdrawal)> Withdraw</label>
-                                        <label class="inline-flex items-center gap-1">Fee %: <input type="number" step="0.01" min="0" max="100" name="withdrawal_commission_percent" value="{{ $method->withdrawal_commission_percent }}" class="w-16 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs"></label>
-                                    </div>
-                                    <button type="submit" class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Save Method</button>
-                                </div>
-                            </form>
-                        </details>
                     </td>
                     <td class="px-4 py-3 align-top text-xs space-y-1">
                         <div>
@@ -161,14 +127,33 @@
                             {{ $method->is_active ? 'Active' : 'Inactive' }}
                         </span>
                     </td>
-                    <td class="px-4 py-3 text-right align-top space-x-2 text-xs whitespace-nowrap">
+                    <td class="px-4 py-3 text-right align-top space-x-1.5 text-xs whitespace-nowrap">
+                        <button type="button"
+                                data-edit="{{ json_encode([
+                                    'action' => route('admin.payment_methods.update', $method),
+                                    'name' => $method->name,
+                                    'method_type' => $method->method_type ?? 'mobile_banking',
+                                    'currency' => $method->currency ?? 'BDT',
+                                    'account_number' => $method->account_number ?? '',
+                                    'account_type' => $method->account_type ?? '',
+                                    'payment_link' => $method->payment_link ?? '',
+                                    'instructions' => $method->instructions ?? '',
+                                    'commission' => (float) $method->withdrawal_commission_percent,
+                                    'supports_deposit' => (bool) $method->supports_deposit,
+                                    'supports_withdrawal' => (bool) $method->supports_withdrawal,
+                                    'image_url' => $method->image_url ?? '',
+                                ]) }}"
+                                onclick="openPmEditModal(JSON.parse(this.dataset.edit))"
+                                class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold">
+                            Edit
+                        </button>
                         <form method="POST" action="{{ route('admin.payment_methods.toggle', $method) }}" class="inline">
                             @csrf
-                            <button class="text-amber-600 hover:underline font-medium">{{ $method->is_active ? 'Disable' : 'Enable' }}</button>
+                            <button class="px-2.5 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold">{{ $method->is_active ? 'Disable' : 'Enable' }}</button>
                         </form>
                         <form method="POST" action="{{ route('admin.payment_methods.destroy', $method) }}" class="inline" onsubmit="return confirm('Delete this payment method?')">
                             @csrf @method('DELETE')
-                            <button class="text-rose-600 hover:underline font-medium">Delete</button>
+                            <button class="px-2.5 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold">Delete</button>
                         </form>
                     </td>
                 </tr>
@@ -178,4 +163,102 @@
         </tbody>
     </table>
 </div>
+
+<!-- Edit Payment Method Modal -->
+<div id="pmEditModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closePmEditModal()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-900">Edit Payment Method</h3>
+            <button type="button" onclick="closePmEditModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+        </div>
+        <form id="pmEditForm" method="POST" enctype="multipart/form-data" class="p-5 space-y-3">
+            @csrf @method('PUT')
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Method Name *</label>
+                    <input type="text" name="name" id="pmEditName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Type *</label>
+                    <input type="text" name="method_type" id="pmEditType" list="pmTypesList" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Currency *</label>
+                    <select name="currency" id="pmEditCurrency" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="BDT">BDT (৳)</option>
+                        <option value="USDT">USDT ($)</option>
+                        <option value="BOTH">Both</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Account # / Binance ID / TRC20</label>
+                    <input type="text" name="account_number" id="pmEditAccount" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Network / Account Type</label>
+                    <input type="text" name="account_type" id="pmEditAccountType" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Binance Pay Link / Payment URL</label>
+                <input type="text" name="payment_link" id="pmEditLink" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Customer Instructions</label>
+                <input type="text" name="instructions" id="pmEditInstructions" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Withdrawal Commission (%) *</label>
+                    <input type="number" step="0.01" min="0" max="100" name="withdrawal_commission_percent" id="pmEditCommission" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Replace Logo Image</label>
+                    <input type="file" name="image" accept="image/*" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-slate-50">
+                </div>
+            </div>
+            <div id="pmEditLogoPreview" class="hidden flex items-center gap-2 text-xs text-slate-500">
+                <img src="" alt="Logo" class="w-10 h-10 object-contain rounded border border-slate-200 p-0.5">
+                <span>Current logo</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-5 pt-1 text-sm text-slate-700">
+                <label class="inline-flex items-center gap-2"><input type="checkbox" name="supports_deposit" value="1" id="pmEditDeposit" class="rounded border-slate-300"> Enable for Deposits</label>
+                <label class="inline-flex items-center gap-2"><input type="checkbox" name="supports_withdrawal" value="1" id="pmEditWithdraw" class="rounded border-slate-300"> Enable for Withdrawals</label>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closePmEditModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openPmEditModal(data) {
+        document.getElementById('pmEditForm').action = data.action;
+        document.getElementById('pmEditName').value = data.name;
+        document.getElementById('pmEditType').value = data.method_type;
+        document.getElementById('pmEditCurrency').value = data.currency;
+        document.getElementById('pmEditAccount').value = data.account_number;
+        document.getElementById('pmEditAccountType').value = data.account_type;
+        document.getElementById('pmEditLink').value = data.payment_link;
+        document.getElementById('pmEditInstructions').value = data.instructions;
+        document.getElementById('pmEditCommission').value = data.commission;
+        document.getElementById('pmEditDeposit').checked = data.supports_deposit;
+        document.getElementById('pmEditWithdraw').checked = data.supports_withdrawal;
+        const preview = document.getElementById('pmEditLogoPreview');
+        if (data.image_url) {
+            preview.querySelector('img').src = data.image_url;
+            preview.classList.remove('hidden');
+        } else {
+            preview.classList.add('hidden');
+        }
+        document.getElementById('pmEditModal').classList.remove('hidden');
+    }
+    function closePmEditModal() {
+        document.getElementById('pmEditModal').classList.add('hidden');
+    }
+</script>
 @endsection
