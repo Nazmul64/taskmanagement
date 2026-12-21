@@ -4,10 +4,65 @@
 @section('header', 'Platform Overview')
 
 @section('content')
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Financial & Package Accounting Summary (Website + Mobile App Combined) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+    <a href="{{ route('admin.wallet.index', ['tab' => 'deposits']) }}" class="block bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-xl p-5 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-100">Total Deposit (Approved)</p>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">{{ $stats['approved_deposits_count'] }} tx</span>
+        </div>
+        <p class="text-2xl font-extrabold mt-1">৳{{ number_format($stats['total_deposits'], 2) }}</p>
+        <div class="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-emerald-100">
+            <span>Today: <strong>৳{{ number_format($stats['today_deposits'], 0) }}</strong></span>
+            <span>Pending: <strong>৳{{ number_format($stats['pending_deposits_amount'], 0) }}</strong> ({{ $stats['pending_deposits_count'] }})</span>
+        </div>
+    </a>
+
+    <a href="{{ route('admin.wallet.index', ['tab' => 'withdrawals']) }}" class="block bg-gradient-to-br from-rose-600 to-orange-600 text-white rounded-xl p-5 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-rose-100">Total Withdraw (Approved)</p>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">{{ $stats['approved_withdrawals_count'] }} tx</span>
+        </div>
+        <p class="text-2xl font-extrabold mt-1">৳{{ number_format($stats['total_withdrawals'], 2) }}</p>
+        <div class="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-rose-100">
+            <span>Today: <strong>৳{{ number_format($stats['today_withdrawals'], 0) }}</strong></span>
+            <span>Pending: <strong>৳{{ number_format($stats['pending_withdrawals_amount'], 0) }}</strong> ({{ $stats['pending_withdrawals_count'] }})</span>
+        </div>
+    </a>
+
+    <a href="{{ route('admin.subscriptions.index') }}" class="block bg-gradient-to-br from-indigo-600 to-violet-700 text-white rounded-xl p-5 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-indigo-100">Total Packages Bought</p>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">Today: {{ $stats['today_packages_bought'] }}</span>
+        </div>
+        <p class="text-2xl font-extrabold mt-1">{{ number_format($stats['total_packages_bought']) }} <span class="text-sm font-semibold text-indigo-200">(৳{{ number_format($stats['total_package_revenue'], 0) }})</span></p>
+        <div class="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-indigo-100">
+            <span>Active Now: <strong>{{ $stats['active_subscriptions'] }}</strong></span>
+            <span>Today Sales: <strong>৳{{ number_format($stats['today_package_revenue'], 0) }}</strong></span>
+        </div>
+    </a>
+
+    <div class="bg-gradient-to-br from-slate-800 to-slate-950 text-white rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-300">Net Balance (In − Out)</p>
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold">Fee: ৳{{ number_format($stats['total_withdraw_commission'], 0) }}</span>
+        </div>
+        <p class="text-2xl font-extrabold mt-1 {{ $stats['net_cash_flow'] >= 0 ? 'text-emerald-400' : 'text-rose-400' }}">
+            ৳{{ number_format($stats['net_cash_flow'], 2) }}
+        </p>
+        <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+            <span>Net Paid: <strong>৳{{ number_format($stats['total_withdrawals_net_paid'], 0) }}</strong></span>
+            <span>Users Hold: <strong>৳{{ number_format($stats['total_user_wallet_balance'], 0) }}</strong></span>
+        </div>
+    </div>
+</div>
+
+<!-- Platform Overview Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="bg-white rounded-xl p-5 border border-slate-200">
         <p class="text-xs font-medium text-slate-500 uppercase">Total Users</p>
         <p class="text-2xl font-bold text-slate-900 mt-1">{{ $stats['total_users'] }}</p>
+        <p class="text-xs text-slate-400 mt-1">Web & Mobile App synced</p>
     </div>
     <div class="bg-white rounded-xl p-5 border border-slate-200">
         <p class="text-xs font-medium text-slate-500 uppercase">Active Subscriptions</p>
@@ -23,6 +78,79 @@
         <p class="text-xs font-medium text-slate-500 uppercase">Total Rewards Credited</p>
         <p class="text-2xl font-bold text-indigo-600 mt-1">৳{{ number_format($stats['total_rewards_credited'], 2) }}</p>
         <p class="text-xs text-slate-400 mt-1">{{ $stats['approved_submissions'] }} approved tasks</p>
+    </div>
+</div>
+
+<!-- Recent Deposits & Withdrawals -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-semibold text-slate-800">Recent Deposits (App & Website)</h3>
+            <a href="{{ route('admin.wallet.index', ['tab' => 'deposits']) }}" class="text-xs text-emerald-600 font-semibold hover:underline">Manage Deposits →</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs text-slate-500 uppercase">
+                    <tr>
+                        <th class="px-4 py-3">User</th>
+                        <th class="px-4 py-3">Method</th>
+                        <th class="px-4 py-3">Amount</th>
+                        <th class="px-4 py-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($recentDeposits as $dep)
+                        <tr>
+                            <td class="px-4 py-3 font-medium">{{ $dep->user->name ?? 'N/A' }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600">{{ $dep->payment_method_name }}</td>
+                            <td class="px-4 py-3 font-semibold text-emerald-700">৳{{ number_format((float) $dep->amount, 2) }}</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $dep->status === 'approved' ? 'bg-emerald-100 text-emerald-700' : ($dep->status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700') }}">
+                                    {{ ucfirst($dep->status) }}
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No deposits yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-semibold text-slate-800">Recent Withdrawals (App & Website)</h3>
+            <a href="{{ route('admin.wallet.index', ['tab' => 'withdrawals']) }}" class="text-xs text-rose-600 font-semibold hover:underline">Manage Withdrawals →</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs text-slate-500 uppercase">
+                    <tr>
+                        <th class="px-4 py-3">User</th>
+                        <th class="px-4 py-3">Method</th>
+                        <th class="px-4 py-3">Amount (Net)</th>
+                        <th class="px-4 py-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($recentWithdrawals as $wd)
+                        <tr>
+                            <td class="px-4 py-3 font-medium">{{ $wd->user->name ?? 'N/A' }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600">{{ $wd->payment_method_name }}</td>
+                            <td class="px-4 py-3 font-semibold text-rose-700">৳{{ number_format((float) $wd->requested_amount, 2) }} <span class="text-[11px] font-normal text-slate-400">(Net ৳{{ number_format((float) $wd->net_payable_amount, 0) }})</span></td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $wd->status === 'approved' ? 'bg-emerald-100 text-emerald-700' : ($wd->status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700') }}">
+                                    {{ ucfirst($wd->status) }}
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No withdrawals yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
