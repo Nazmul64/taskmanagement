@@ -60,7 +60,7 @@
                                         data-image="{{ $pm->image_url }}"
                                         data-min="{{ $pm->min_withdrawal_amount !== null ? (float) $pm->min_withdrawal_amount : '' }}"
                                         data-max="{{ $pm->max_withdrawal_amount !== null ? (float) $pm->max_withdrawal_amount : '' }}">
-                                    {{ $pm->name }} ({{ $pm->currency ?? 'BDT' }} • {{ rtrim(rtrim(number_format((float) $pm->withdrawal_commission_percent, 2), '0'), '.') }}% Fee)
+                                    {{ $pm->name }}
                                 </option>
                             @endforeach
                         </select>
@@ -149,7 +149,7 @@ function selectWithdrawDropdown(sel) {
 
     document.getElementById('withdrawMethodInfo').innerHTML = `${logoHtml}<div class="min-w-0">
         <div class="font-bold text-sm text-slate-900">${name}</div>
-        <div class="text-[11px] text-slate-500">${currentWithdrawMeta.currency} • Fee: ${currentWithdrawMeta.pct}%${limits.length ? ' • ' + limits.join(' / ') : ''}</div>
+        <div class="text-[11px] text-slate-500">${currentWithdrawMeta.currency}${limits.length ? ' • ' + limits.join(' / ') : ''}</div>
     </div>`;
 
     document.getElementById('wAmtLabel').textContent = currentWithdrawMeta.currency === 'USDT' ? 'Withdraw Amount (USDT $) *' : 'Withdraw Amount (BDT ৳) *';

@@ -163,7 +163,7 @@
                                 <option value="{{ $pm->id }}"
                                         data-currency="{{ $pm->currency ?? 'BDT' }}"
                                         data-commission="{{ (float) $pm->withdrawal_commission_percent }}">
-                                    {{ $pm->name }} [{{ $pm->currency ?? 'BDT' }}] ({{ rtrim(rtrim(number_format((float) $pm->withdrawal_commission_percent, 2), '0'), '.') }}% Commission)
+                                    {{ $pm->name }}
                                 </option>
                             @endforeach
                         </select>
