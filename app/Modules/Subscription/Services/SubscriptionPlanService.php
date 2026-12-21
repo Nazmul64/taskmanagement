@@ -117,9 +117,11 @@ class SubscriptionPlanService
             if ($label === '') {
                 continue;
             }
+            $rawKey = is_array($feature) ? ($feature['feature_key'] ?? Str::slug($label, '_')) : Str::slug($label, '_');
+            $safeKey = Str::limit($rawKey ?: 'feature_'.$order, 60, '');
             $plan->features()->create([
-                'feature_key' => is_array($feature) ? ($feature['feature_key'] ?? Str::slug($label, '_')) : Str::slug($label, '_'),
-                'feature_label' => $label,
+                'feature_key' => $safeKey,
+                'feature_label' => Str::limit($label, 240, ''),
                 'feature_value' => is_array($feature) ? ($feature['feature_value'] ?? null) : null,
                 'sort_order' => $order++,
             ]);
