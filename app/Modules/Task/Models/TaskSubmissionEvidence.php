@@ -23,4 +23,17 @@ class TaskSubmissionEvidence extends Model
     {
         return $this->belongsTo(TaskSubmission::class, 'task_submission_id');
     }
+
+    public function getFileUrlAttribute(): ?string
+    {
+        if (! $this->file_path) {
+            return null;
+        }
+
+        if (str_starts_with($this->file_path, 'uploads/')) {
+            return asset($this->file_path);
+        }
+
+        return asset('storage/'.$this->file_path);
+    }
 }

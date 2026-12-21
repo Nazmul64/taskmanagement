@@ -108,7 +108,7 @@
                             <div class="text-xs font-semibold text-slate-500 mb-2">Submitted Proof ({{ $sub->evidences->count() }})</div>
                             <div class="flex flex-wrap gap-3">
                                 @foreach($sub->evidences as $ev)
-                                    @php $evUrl = asset('storage/'.$ev->file_path); @endphp
+                                    @php $evUrl = $ev->file_url; @endphp
                                     @if($ev->evidence_type === 'screenshot')
                                         <button type="button" onclick="openLightbox('{{ $evUrl }}', @js($ev->original_name))"
                                                 class="group relative w-28 h-24 rounded-xl overflow-hidden border border-slate-200 hover:border-indigo-400 shadow-sm transition">

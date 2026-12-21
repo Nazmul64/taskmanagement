@@ -71,9 +71,18 @@ class CustomerSubscriptionController extends Controller
         ]);
 
         $plan = SubscriptionPlan::findOrFail($validated['subscription_plan_id']);
-        $proofPath = $request->hasFile('payment_proof')
-            ? $request->file('payment_proof')->store('payment_proofs/'.now()->format('Y/m'), 'public')
-            : null;
+        $proofPath = null;
+        if ($request->hasFile('payment_proof')) {
+            $file = $request->file('payment_proof');
+            $relDir = 'uploads/payment_proofs/'.now()->format('Y/m');
+            $dir = public_path($relDir);
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'pay_'.now()->format('YmdHis').'_'.\Illuminate\Support\Str::random(8).'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($dir, $filename);
+            $proofPath = $relDir.'/'.$filename;
+        }
 
         try {
             $this->subscriptionEngine->requestPurchase(

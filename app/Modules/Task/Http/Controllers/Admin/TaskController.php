@@ -48,7 +48,14 @@ class TaskController extends Controller
     {
         $validated = $this->validateTask($request);
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->store('tasks', 'public');
+            $file = $request->file('image');
+            $dir = public_path('uploads/tasks');
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'task_'.now()->format('YmdHis').'_'.\Illuminate\Support\Str::random(8).'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($dir, $filename);
+            $validated['image'] = 'uploads/tasks/'.$filename;
         }
         $validated['allow_multiple_evidence'] = $request->boolean('allow_multiple_evidence');
         $validated['requires_ad_click'] = $request->boolean('requires_ad_click');
@@ -71,7 +78,14 @@ class TaskController extends Controller
     {
         $validated = $this->validateTask($request);
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->store('tasks', 'public');
+            $file = $request->file('image');
+            $dir = public_path('uploads/tasks');
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'task_'.now()->format('YmdHis').'_'.\Illuminate\Support\Str::random(8).'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($dir, $filename);
+            $validated['image'] = 'uploads/tasks/'.$filename;
         }
         $validated['allow_multiple_evidence'] = $request->boolean('allow_multiple_evidence');
         $validated['requires_ad_click'] = $request->boolean('requires_ad_click');

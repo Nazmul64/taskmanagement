@@ -108,6 +108,11 @@
                                     @endif
                                 </div>
                                 <div class="text-slate-500 font-mono">{{ $d->deposit_code }} • TrxID: {{ $d->transaction_id }}</div>
+                                @if($d->proof_url)
+                                    <a href="{{ $d->proof_url }}" target="_blank" class="inline-flex items-center gap-1 mt-1 text-indigo-600 font-semibold hover:underline">
+                                        🖼 View Screenshot Proof ↗
+                                    </a>
+                                @endif
                             </div>
                             <span class="px-2.5 py-0.5 rounded-full font-semibold {{ $d->status === 'approved' ? 'bg-emerald-100 text-emerald-700' : ($d->status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') }}">
                                 {{ ucfirst($d->status) }}

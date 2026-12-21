@@ -86,12 +86,12 @@
                     @foreach ($submission->evidences as $ev)
                         <div class="border border-slate-200 rounded-lg p-3">
                             @if ($ev->evidence_type === 'pdf')
-                                <a href="{{ asset('storage/'.$ev->file_path) }}" target="_blank" class="text-indigo-600 font-medium underline text-sm">
+                                <a href="{{ $ev->file_url }}" target="_blank" class="text-indigo-600 font-medium underline text-sm">
                                     Open PDF: {{ $ev->original_name }} ({{ $ev->file_size_kb }} KB)
                                 </a>
                             @else
-                                <a href="{{ asset('storage/'.$ev->file_path) }}" target="_blank">
-                                    <img src="{{ asset('storage/'.$ev->file_path) }}" alt="{{ $ev->original_name }}" class="w-full h-64 object-contain bg-slate-50 rounded">
+                                <a href="{{ $ev->file_url }}" target="_blank">
+                                    <img src="{{ $ev->file_url }}" alt="{{ $ev->original_name }}" class="w-full h-64 object-contain bg-slate-50 rounded">
                                 </a>
                                 <p class="text-xs text-slate-500 mt-2 truncate">{{ $ev->original_name }} ({{ $ev->file_size_kb }} KB)</p>
                             @endif

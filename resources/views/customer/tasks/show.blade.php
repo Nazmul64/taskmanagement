@@ -60,7 +60,7 @@
                         </iframe>
                     </div>
                 @elseif($task->image)
-                    <img src="{{ asset('storage/'.$task->image) }}" alt="{{ $task->title }}" class="w-full max-h-64 object-cover">
+                    <img src="{{ str_starts_with($task->image, 'uploads/') ? asset($task->image) : asset('storage/'.$task->image) }}" alt="{{ $task->title }}" class="w-full max-h-64 object-cover">
                 @endif
 
                 <div class="p-6 space-y-5">
@@ -171,11 +171,11 @@
                         <div class="grid grid-cols-2 gap-2 pt-2">
                             @foreach($todaySubmission->evidences as $ev)
                                 @if($ev->evidence_type === 'screenshot')
-                                    <a href="{{ asset('storage/'.$ev->file_path) }}" target="_blank">
-                                        <img src="{{ asset('storage/'.$ev->file_path) }}" class="w-full h-24 object-cover rounded-lg border border-emerald-200">
+                                    <a href="{{ $ev->file_url }}" target="_blank">
+                                        <img src="{{ $ev->file_url }}" class="w-full h-24 object-cover rounded-lg border border-emerald-200">
                                     </a>
                                 @else
-                                    <a href="{{ asset('storage/'.$ev->file_path) }}" target="_blank" class="p-2 rounded-lg bg-white border border-emerald-200 text-xs text-indigo-600 truncate">
+                                    <a href="{{ $ev->file_url }}" target="_blank" class="p-2 rounded-lg bg-white border border-emerald-200 text-xs text-indigo-600 truncate">
                                         PDF: {{ $ev->original_name }}
                                     </a>
                                 @endif

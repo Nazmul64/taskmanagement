@@ -33,6 +33,20 @@ use App\Modules\Wallet\Http\Controllers\Admin\PaymentMethodAdminController;
 use App\Modules\Wallet\Http\Controllers\Admin\WalletAdminController;
 use Illuminate\Support\Facades\Route;
 
+// Serve legacy storage/app/public files even when public/storage symlink is missing on shared hosting
+Route::get('/storage/{path}', function (string $path) {
+    $clean = ltrim(str_replace(['..', '\\'], ['', '/'], $path), '/');
+    $full = storage_path('app/public/'.$clean);
+    if (! is_file($full)) {
+        abort(404);
+    }
+
+    return response()->file($full, [
+        'Access-Control-Allow-Origin' => '*',
+        'Cache-Control' => 'public, max-age=2592000',
+    ]);
+})->where('path', '.*');
+
 // Public Customer Website, Referral Short Link & Authentication
 Route::get('/', [CustomerAuthController::class, 'landing'])->name('home');
 Route::get('/ref/{code}', [CustomerAuthController::class, 'referralRedirect'])->name('referral.redirect');

@@ -10,6 +10,8 @@ class WalletDeposit extends Model
 {
     protected $table = 'wallet_deposits';
 
+    protected $appends = ['proof_url'];
+
     protected $fillable = [
         'deposit_code',
         'user_id',

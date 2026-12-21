@@ -65,7 +65,7 @@
                                         <div><strong>{{ strtoupper($latestPayment->payment_method) }}</strong> • {{ $latestPayment->sender_number }}</div>
                                         <div class="font-mono text-slate-500">TrxID: {{ $latestPayment->transaction_id }}</div>
                                         @if($latestPayment->payment_proof)
-                                            <a href="{{ asset('storage/'.$latestPayment->payment_proof) }}" target="_blank" class="text-indigo-600 hover:underline">View Proof</a>
+                                            <a href="{{ str_starts_with($latestPayment->payment_proof, 'uploads/') ? asset($latestPayment->payment_proof) : asset('storage/'.$latestPayment->payment_proof) }}" target="_blank" class="text-indigo-600 hover:underline">View Proof</a>
                                         @endif
                                     @else
                                         <span class="text-slate-400">—</span>

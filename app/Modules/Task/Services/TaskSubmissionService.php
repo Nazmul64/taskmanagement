@@ -297,15 +297,25 @@ class TaskSubmissionService
                 $duplicateMatches++;
             }
 
-            $path = $file->store('evidences/'.now()->format('Y/m'), 'public');
             $mime = $file->getMimeType() ?: 'application/octet-stream';
+            $originalName = $file->getClientOriginalName();
+            $sizeKb = max(1, (int) ceil($file->getSize() / 1024));
+            $ext = strtolower($file->getClientOriginalExtension() ?: ($mime === 'application/pdf' ? 'pdf' : 'jpg'));
+            $relDir = 'uploads/evidences/'.now()->format('Y/m');
+            $dir = public_path($relDir);
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'ev_'.now()->format('YmdHis').'_'.\Illuminate\Support\Str::random(8).'.'.$ext;
+            $file->move($dir, $filename);
+            $path = $relDir.'/'.$filename;
 
             TaskSubmissionEvidence::create([
                 'task_submission_id' => $submission->id,
                 'file_path' => $path,
-                'original_name' => $file->getClientOriginalName(),
+                'original_name' => $originalName,
                 'mime_type' => $mime,
-                'file_size_kb' => max(1, (int) ceil($file->getSize() / 1024)),
+                'file_size_kb' => $sizeKb,
                 'evidence_type' => $mime === 'application/pdf' ? 'pdf' : 'screenshot',
                 'file_hash' => $hash,
             ]);
