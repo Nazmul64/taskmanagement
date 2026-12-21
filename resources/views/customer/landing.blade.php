@@ -38,6 +38,9 @@
         </section>
     @endif
 
+    <!-- Dynamic Notice Board -->
+    @include('partials.notice-board')
+
     <!-- How It Works (Desktop Only — Hidden on Mobile Devices) -->
     <section class="hidden md:block space-y-4">
         <div class="text-center max-w-2xl mx-auto">

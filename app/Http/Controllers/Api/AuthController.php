@@ -100,7 +100,10 @@ class AuthController extends Controller
         }
 
         if (! $user->is_active) {
-            return response()->json(['message' => 'Your account is deactivated.'], 403);
+            return response()->json([
+                'message' => 'Your account has been blocked. Please contact Admin Support.',
+                'blocked' => true,
+            ], 403);
         }
 
         $token = $user->createToken('flutter-app')->plainTextToken;

@@ -38,4 +38,17 @@ class SettingsApiController extends Controller
 
         return response()->json(['sliders' => $sliders]);
     }
+
+    public function notices(): JsonResponse
+    {
+        $notices = \App\Models\Notice::activeCached()->map(fn (\App\Models\Notice $n) => [
+            'id' => $n->id,
+            'title' => $n->title,
+            'body' => $n->body,
+            'type' => $n->type,
+            'created_at' => $n->created_at?->toIso8601String(),
+        ])->values();
+
+        return response()->json(['notices' => $notices]);
+    }
 }

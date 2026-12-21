@@ -4,9 +4,11 @@ use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\KycAdminController;
+use App\Http\Controllers\Admin\NoticeAdminController;
 use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Controllers\Admin\SliderAdminController;
 use App\Http\Controllers\Admin\SupportAdminController;
+use App\Http\Controllers\Admin\UserAdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Web\ClientPortalController;
 use App\Http\Controllers\Web\CustomerAuthController;
@@ -44,7 +46,7 @@ Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])
 Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.reset.submit');
 
 // Authenticated Customer Portal (Same features & Single Source of Truth as Mobile App)
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'not_blocked'])->group(function () {
     Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', [CustomerDashboardController::class, 'index'])->name('customer.dashboard');
@@ -214,6 +216,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('live-chat', [SupportAdminController::class, 'liveChatIndex'])->name('livechat.index');
         Route::get('live-chat/{user}', [SupportAdminController::class, 'liveChatThread'])->name('livechat.thread');
         Route::post('live-chat/{user}', [SupportAdminController::class, 'replyLiveChat'])->name('livechat.reply');
+
+        // Users Management (Block / Unblock & Balance +/- Adjustment)
+        Route::get('users', [UserAdminController::class, 'index'])->name('users.index');
+        Route::get('users/{user}', [UserAdminController::class, 'show'])->name('users.show');
+        Route::post('users/{user}/toggle-block', [UserAdminController::class, 'toggleBlock'])->name('users.toggle_block');
+        Route::post('users/{user}/adjust-balance', [UserAdminController::class, 'adjustBalance'])->name('users.adjust_balance');
+
+        // Dynamic Notice Board (Website & Flutter App)
+        Route::get('notices', [NoticeAdminController::class, 'index'])->name('notices.index');
+        Route::post('notices', [NoticeAdminController::class, 'store'])->name('notices.store');
+        Route::put('notices/{notice}', [NoticeAdminController::class, 'update'])->name('notices.update');
+        Route::post('notices/{notice}/toggle', [NoticeAdminController::class, 'toggle'])->name('notices.toggle');
+        Route::delete('notices/{notice}', [NoticeAdminController::class, 'destroy'])->name('notices.destroy');
 
         // Audit & System Settings
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit.index');

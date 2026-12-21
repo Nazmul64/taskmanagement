@@ -81,6 +81,8 @@ class CustomerDashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $notices = \App\Models\Notice::activeCached();
+
         return view('customer.dashboard', compact(
             'user',
             'slotSummary',
@@ -97,7 +99,8 @@ class CustomerDashboardController extends Controller
             'todayApprovedEarnings',
             'pendingEarnings',
             'recentSubmissions',
-            'recentNotifications'
+            'recentNotifications',
+            'notices'
         ));
     }
 }

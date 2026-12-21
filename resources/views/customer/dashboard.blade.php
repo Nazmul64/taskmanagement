@@ -45,6 +45,9 @@
         </div>
     </div>
 
+    <!-- Dynamic Notice Board -->
+    @include('partials.notice-board')
+
     <!-- Subscription Status Banner -->
     @if($activeSub)
         <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">

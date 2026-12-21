@@ -44,8 +44,9 @@ class CustomerAuthController extends Controller
             ->get();
 
         $sliders = \App\Models\Slider::activeCached();
+        $notices = \App\Models\Notice::activeCached();
 
-        return view('customer.landing', compact('plans', 'sliders'));
+        return view('customer.landing', compact('plans', 'sliders', 'notices'));
     }
 
     public function showLogin(): View|RedirectResponse
@@ -78,7 +79,7 @@ class CustomerAuthController extends Controller
 
         if (! $user->is_active) {
             return back()
-                ->withErrors(['email' => 'Your account is deactivated. Please contact support.'])
+                ->withErrors(['email' => 'Your account has been blocked. Please contact Admin Support.'])
                 ->onlyInput('email');
         }
 

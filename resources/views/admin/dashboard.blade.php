@@ -64,11 +64,14 @@
         </p>
         <p class="text-[11px] text-slate-400 mt-1">Users Hold: ৳{{ number_format($stats['total_user_wallet_balance'], 0) }}</p>
     </div>
-    <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200">
-        <p class="text-xs font-medium text-slate-500 uppercase">Total Users</p>
+    <a href="{{ route('admin.users.index') }}" class="block bg-white rounded-xl p-4 sm:p-5 border border-slate-200 hover:border-indigo-400 hover:shadow-sm transition">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-medium text-slate-500 uppercase">Total Users</p>
+            <span class="text-[11px] font-semibold text-indigo-600">Manage →</span>
+        </div>
         <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{{ $stats['total_users'] }}</p>
         <p class="text-xs text-slate-400 mt-1">Web & App synced</p>
-    </div>
+    </a>
     <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200">
         <p class="text-xs font-medium text-slate-500 uppercase">Active Subscriptions</p>
         <p class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">{{ $stats['active_subscriptions'] }}</p>

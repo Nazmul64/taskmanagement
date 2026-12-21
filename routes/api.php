@@ -22,11 +22,12 @@ Route::get('/subscriptions/plans', [SubscriptionApiController::class, 'plans']);
 Route::get('/payment-methods', [WalletApiController::class, 'paymentMethods']);
 Route::get('/settings', [SettingsApiController::class, 'show']);
 Route::get('/sliders', [SettingsApiController::class, 'sliders']);
+Route::get('/notices', [SettingsApiController::class, 'notices']);
 Route::get('/support/channels', [SupportApiController::class, 'channels']);
 Route::post('/v1/referral/validate-code', [ReferralApiController::class, 'validateCode']);
 Route::get('/v1/referral/levels', [ReferralApiController::class, 'levels']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'not_blocked'])->group(function () {
     // Auth, Profile Picture & KYC Verification
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/profile', [AuthController::class, 'updateProfile']);
