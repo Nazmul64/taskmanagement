@@ -9,17 +9,27 @@
     @endif
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex">
-    <!-- Sidebar -->
-    <aside class="w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 min-h-screen">
-        <div class="p-5 border-b border-slate-800 flex items-center gap-3">
-            @if(!empty($siteSettings?->website_logo_url))
-                <img src="{{ $siteSettings->website_logo_url }}" alt="Logo" class="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shrink-0">
-            @endif
-            <div class="min-w-0">
-                <h1 class="text-lg font-bold text-white tracking-tight truncate">{{ $siteSettings->website_name ?? 'Task Platform' }}</h1>
-                <p class="text-xs text-slate-400 mt-0.5">Admin Control Center</p>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex overflow-x-hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="adminSidebarBackdrop" onclick="toggleAdminSidebar(false)" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Sidebar (Slide-over Drawer on Mobile, Fixed on Desktop) -->
+    <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full transition-transform duration-200 ease-out lg:static lg:translate-x-0 lg:w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 min-h-screen overflow-y-auto">
+        <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                @if(!empty($siteSettings?->website_logo_url))
+                    <img src="{{ $siteSettings->website_logo_url }}" alt="Logo" class="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shrink-0">
+                @endif
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-bold text-white tracking-tight truncate">{{ $siteSettings->website_name ?? 'Task Platform' }}</h1>
+                    <p class="text-xs text-slate-400 mt-0.5">Admin Control Center</p>
+                </div>
             </div>
+            <button type="button" onclick="toggleAdminSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close Menu">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
         <nav class="flex-1 p-3 space-y-1 text-sm">
@@ -120,15 +130,22 @@
     </aside>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col min-w-0">
-        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-            <h2 class="text-xl font-semibold text-slate-800">@yield('header', 'Dashboard')</h2>
-            <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">
+    <div class="flex-1 flex flex-col min-w-0 w-full">
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="toggleAdminSidebar(true)" class="lg:hidden p-2 -ml-1 rounded-lg text-slate-700 hover:bg-slate-100 shrink-0" aria-label="Open Menu">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <h2 class="text-base sm:text-xl font-semibold text-slate-800 truncate">@yield('header', 'Dashboard')</h2>
+            </div>
+            <span class="hidden sm:inline-flex text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium shrink-0">
                 Single Source of Truth • Laravel 12
             </span>
         </header>
 
-        <main class="p-6 flex-1 space-y-6">
+        <main class="p-3 sm:p-5 lg:p-6 flex-1 space-y-5 min-w-0">
             @if (session('success'))
                 <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm">
                     {{ session('success') }}
@@ -155,5 +172,21 @@
         </main>
     </div>
     @include('partials.toast-alert')
+    <script>
+        function toggleAdminSidebar(open) {
+            const sidebar = document.getElementById('adminSidebar');
+            const backdrop = document.getElementById('adminSidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden', 'lg:overflow-auto');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
+            }
+        }
+    </script>
 </body>
 </html>

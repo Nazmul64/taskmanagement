@@ -31,6 +31,11 @@ class AdminDashboardController extends Controller
         $pendingWithdrawalsCount = WalletWithdrawal::where('status', 'pending')->count();
         $approvedWithdrawalsCount = WalletWithdrawal::where('status', 'approved')->count();
         $totalWithdrawCommission = (float) WalletWithdrawal::where('status', 'approved')->sum('commission_amount');
+        $todayWithdrawCommission = (float) WalletWithdrawal::where('status', 'approved')->whereDate('reviewed_at', today())->sum('commission_amount');
+        $pendingWithdrawCommission = (float) WalletWithdrawal::where('status', 'pending')->sum('commission_amount');
+        $avgWithdrawCommissionPercent = $totalWithdrawals > 0
+            ? round(($totalWithdrawCommission / $totalWithdrawals) * 100, 2)
+            : 0.0;
 
         $totalPackagesBought = UserSubscription::count();
         $todayPackagesBought = UserSubscription::whereDate('created_at', today())->count();
@@ -61,6 +66,9 @@ class AdminDashboardController extends Controller
             'pending_withdrawals_amount' => $pendingWithdrawalsAmount,
             'pending_withdrawals_count' => $pendingWithdrawalsCount,
             'total_withdraw_commission' => $totalWithdrawCommission,
+            'today_withdraw_commission' => $todayWithdrawCommission,
+            'pending_withdraw_commission' => $pendingWithdrawCommission,
+            'avg_withdraw_commission_percent' => $avgWithdrawCommissionPercent,
 
             'net_cash_flow' => $totalDeposits - $totalWithdrawalsNetPaid,
             'total_user_wallet_balance' => (float) User::where('role', 'user')->sum('wallet_balance'),
