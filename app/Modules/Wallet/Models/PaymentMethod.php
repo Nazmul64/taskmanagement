@@ -23,6 +23,8 @@ class PaymentMethod extends Model
         'supports_deposit',
         'supports_withdrawal',
         'withdrawal_commission_percent',
+        'min_withdrawal_amount',
+        'max_withdrawal_amount',
         'is_active',
         'display_order',
     ];
@@ -48,6 +50,8 @@ class PaymentMethod extends Model
             'supports_deposit' => 'boolean',
             'supports_withdrawal' => 'boolean',
             'withdrawal_commission_percent' => 'decimal:2',
+            'min_withdrawal_amount' => 'decimal:2',
+            'max_withdrawal_amount' => 'decimal:2',
             'is_active' => 'boolean',
             'display_order' => 'integer',
         ];

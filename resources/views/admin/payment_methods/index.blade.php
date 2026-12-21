@@ -56,6 +56,14 @@
             <input type="number" step="0.01" min="0" max="100" name="withdrawal_commission_percent" value="2" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Min Withdrawal (BDT)</label>
+            <input type="number" step="0.01" min="0" name="min_withdrawal_amount" placeholder="e.g. 200 (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Max Withdrawal (BDT)</label>
+            <input type="number" step="0.01" min="0" name="max_withdrawal_amount" placeholder="e.g. 50000 (optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div class="md:col-span-3">
             <label class="block text-xs font-medium text-slate-700 mb-1">Payment Instructions</label>
             <input type="text" name="instructions" placeholder="Send money/USDT then submit TrxID & screenshot." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         </div>
@@ -117,10 +125,16 @@
                         </div>
                         <div class="text-slate-500">{{ str_replace('_', ' ', $method->method_type ?? 'mobile_banking') }}</div>
                     </td>
-                    <td class="px-4 py-3 align-top">
-                        <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                    <td class="px-4 py-3 align-top space-y-1">
+                        <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-block">
                             {{ rtrim(rtrim(number_format((float) $method->withdrawal_commission_percent, 2), '0'), '.') }}%
                         </span>
+                        @if($method->min_withdrawal_amount !== null || $method->max_withdrawal_amount !== null)
+                            <div class="text-[10px] text-slate-500 whitespace-nowrap">
+                                Min: {{ $method->min_withdrawal_amount !== null ? '৳'.number_format((float) $method->min_withdrawal_amount, 0) : '—' }}
+                                • Max: {{ $method->max_withdrawal_amount !== null ? '৳'.number_format((float) $method->max_withdrawal_amount, 0) : '∞' }}
+                            </div>
+                        @endif
                     </td>
                     <td class="px-4 py-3 align-top">
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {{ $method->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">
@@ -139,6 +153,8 @@
                                     'payment_link' => $method->payment_link ?? '',
                                     'instructions' => $method->instructions ?? '',
                                     'commission' => (float) $method->withdrawal_commission_percent,
+                                    'min_withdrawal' => $method->min_withdrawal_amount !== null ? (float) $method->min_withdrawal_amount : '',
+                                    'max_withdrawal' => $method->max_withdrawal_amount !== null ? (float) $method->max_withdrawal_amount : '',
                                     'supports_deposit' => (bool) $method->supports_deposit,
                                     'supports_withdrawal' => (bool) $method->supports_withdrawal,
                                     'image_url' => $method->image_url ?? '',
@@ -209,15 +225,23 @@
                 <label class="block text-xs font-medium text-slate-700 mb-1">Customer Instructions</label>
                 <input type="text" name="instructions" id="pmEditInstructions" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Withdrawal Commission (%) *</label>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Commission (%) *</label>
                     <input type="number" step="0.01" min="0" max="100" name="withdrawal_commission_percent" id="pmEditCommission" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Replace Logo Image</label>
-                    <input type="file" name="image" accept="image/*" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-slate-50">
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Min Withdraw (৳)</label>
+                    <input type="number" step="0.01" min="0" name="min_withdrawal_amount" id="pmEditMinW" placeholder="Optional" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Max Withdraw (৳)</label>
+                    <input type="number" step="0.01" min="0" name="max_withdrawal_amount" id="pmEditMaxW" placeholder="Optional" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Replace Logo Image</label>
+                <input type="file" name="image" accept="image/*" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-slate-50">
             </div>
             <div id="pmEditLogoPreview" class="hidden flex items-center gap-2 text-xs text-slate-500">
                 <img src="" alt="Logo" class="w-10 h-10 object-contain rounded border border-slate-200 p-0.5">
@@ -246,6 +270,8 @@
         document.getElementById('pmEditLink').value = data.payment_link;
         document.getElementById('pmEditInstructions').value = data.instructions;
         document.getElementById('pmEditCommission').value = data.commission;
+        document.getElementById('pmEditMinW').value = data.min_withdrawal ?? '';
+        document.getElementById('pmEditMaxW').value = data.max_withdrawal ?? '';
         document.getElementById('pmEditDeposit').checked = data.supports_deposit;
         document.getElementById('pmEditWithdraw').checked = data.supports_withdrawal;
         const preview = document.getElementById('pmEditLogoPreview');

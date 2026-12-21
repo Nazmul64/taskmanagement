@@ -49,29 +49,22 @@
                     @csrf
 
                     <div>
-                        <label class="block text-sm font-semibold text-slate-800 mb-2">1. Choose Withdrawal Method</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <label for="withdrawMethodSelect" class="block text-sm font-semibold text-slate-800 mb-2">1. Choose Withdrawal Method</label>
+                        <select id="withdrawMethodSelect" name="payment_method_id" onchange="selectWithdrawDropdown(this)" required
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-slate-200 focus:outline-none">
                             @foreach($withdrawalMethods as $idx => $pm)
-                                <label class="wCard cursor-pointer border rounded-xl p-3.5 flex items-center gap-3 transition hover:border-slate-900 {{ $idx === 0 ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900' : 'border-slate-200 bg-white' }}">
-                                    <input type="radio" name="payment_method_id" value="{{ $pm->id }}" @checked($idx === 0)
-                                           data-currency="{{ $pm->currency ?? 'BDT' }}"
-                                           data-commission="{{ (float) $pm->withdrawal_commission_percent }}"
-                                           data-name="{{ $pm->name }}"
-                                           onchange="selectWithdrawCard(this)" class="sr-only">
-                                    @if($pm->image_url)
-                                        <img src="{{ $pm->image_url }}" alt="{{ $pm->name }}" class="w-10 h-10 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0">
-                                    @else
-                                        <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">
-                                            {{ strtoupper(substr($pm->name, 0, 2)) }}
-                                        </div>
-                                    @endif
-                                    <div class="min-w-0">
-                                        <div class="text-sm font-semibold text-slate-900 truncate">{{ $pm->name }}</div>
-                                        <div class="text-[11px] text-slate-500">{{ $pm->currency ?? 'BDT' }} • {{ rtrim(rtrim(number_format((float) $pm->withdrawal_commission_percent, 2), '0'), '.') }}% Fee</div>
-                                    </div>
-                                </label>
+                                <option value="{{ $pm->id }}" @selected($idx === 0)
+                                        data-currency="{{ $pm->currency ?? 'BDT' }}"
+                                        data-commission="{{ (float) $pm->withdrawal_commission_percent }}"
+                                        data-name="{{ $pm->name }}"
+                                        data-image="{{ $pm->image_url }}"
+                                        data-min="{{ $pm->min_withdrawal_amount !== null ? (float) $pm->min_withdrawal_amount : '' }}"
+                                        data-max="{{ $pm->max_withdrawal_amount !== null ? (float) $pm->max_withdrawal_amount : '' }}">
+                                    {{ $pm->name }} ({{ $pm->currency ?? 'BDT' }} • {{ rtrim(rtrim(number_format((float) $pm->withdrawal_commission_percent, 2), '0'), '.') }}% Fee)
+                                </option>
                             @endforeach
-                        </div>
+                        </select>
+                        <div id="withdrawMethodInfo" class="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex items-center gap-3"></div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -137,16 +130,27 @@
 <script>
 let currentWithdrawMeta = { currency: 'BDT', pct: 0 };
 
-function selectWithdrawCard(input) {
-    document.querySelectorAll('.wCard').forEach(el => {
-        el.classList.remove('border-slate-900', 'bg-slate-50', 'ring-1', 'ring-slate-900');
-        el.classList.add('border-slate-200', 'bg-white');
-    });
-    input.closest('.wCard')?.classList.remove('border-slate-200', 'bg-white');
-    input.closest('.wCard')?.classList.add('border-slate-900', 'bg-slate-50', 'ring-1', 'ring-slate-900');
+function selectWithdrawDropdown(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt) return;
+    currentWithdrawMeta.currency = opt.dataset.currency || 'BDT';
+    currentWithdrawMeta.pct = parseFloat(opt.dataset.commission || 0) || 0;
+    const name = opt.dataset.name || '';
+    const img = opt.dataset.image || '';
+    const minW = opt.dataset.min || '';
+    const maxW = opt.dataset.max || '';
 
-    currentWithdrawMeta.currency = input.dataset.currency || 'BDT';
-    currentWithdrawMeta.pct = parseFloat(input.dataset.commission || 0) || 0;
+    const logoHtml = img
+        ? `<img src="${img}" alt="${name}" class="w-11 h-11 rounded-lg object-contain border border-slate-200 bg-white p-1 shrink-0">`
+        : `<div class="w-11 h-11 rounded-lg bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center shrink-0">${name.slice(0,2).toUpperCase()}</div>`;
+    const limits = [];
+    if (minW) limits.push(`Min: ৳${parseFloat(minW).toFixed(0)}`);
+    if (maxW) limits.push(`Max: ৳${parseFloat(maxW).toFixed(0)}`);
+
+    document.getElementById('withdrawMethodInfo').innerHTML = `${logoHtml}<div class="min-w-0">
+        <div class="font-bold text-sm text-slate-900">${name}</div>
+        <div class="text-[11px] text-slate-500">${currentWithdrawMeta.currency} • Fee: ${currentWithdrawMeta.pct}%${limits.length ? ' • ' + limits.join(' / ') : ''}</div>
+    </div>`;
 
     document.getElementById('wAmtLabel').textContent = currentWithdrawMeta.currency === 'USDT' ? 'Withdraw Amount (USDT $) *' : 'Withdraw Amount (BDT ৳) *';
     document.getElementById('wAccLabel').textContent = currentWithdrawMeta.currency === 'USDT' ? 'Your Binance ID / TRC20 Wallet Address *' : 'Your Receiving Phone Number / Account *';
@@ -164,7 +168,7 @@ function recalcWithdraw() {
     document.getElementById('wNetTotal').textContent = sym + net.toFixed(2) + suf;
 }
 
-const firstW = document.querySelector('input[name="payment_method_id"]:checked');
-if (firstW) selectWithdrawCard(firstW);
+const wSel = document.getElementById('withdrawMethodSelect');
+if (wSel) selectWithdrawDropdown(wSel);
 </script>
 @endpush

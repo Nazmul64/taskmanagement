@@ -41,6 +41,8 @@ class WalletApiController extends Controller
                 'supports_deposit' => (bool) $m->supports_deposit,
                 'supports_withdrawal' => (bool) $m->supports_withdrawal,
                 'withdrawal_commission_percent' => (float) $m->withdrawal_commission_percent,
+                'min_withdrawal_amount' => $m->min_withdrawal_amount !== null ? (float) $m->min_withdrawal_amount : null,
+                'max_withdrawal_amount' => $m->max_withdrawal_amount !== null ? (float) $m->max_withdrawal_amount : null,
             ]);
 
         return response()->json(['payment_methods' => $methods]);

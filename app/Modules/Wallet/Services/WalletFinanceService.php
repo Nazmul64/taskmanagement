@@ -294,12 +294,22 @@ class WalletFinanceService
             $bdtRequestedAmount = round($requestedAmount * $rate, 2);
         }
 
-        $minWithdrawal = (float) $activeSub->plan->min_withdrawal_eligibility;
+        $planMin = (float) $activeSub->plan->min_withdrawal_eligibility;
+        $methodMin = $method->min_withdrawal_amount !== null ? (float) $method->min_withdrawal_amount : 0.0;
+        $minWithdrawal = max($planMin, $methodMin);
         if ($bdtRequestedAmount < $minWithdrawal) {
             $minDisplay = $currency === 'USDT'
                 ? '$'.number_format($minWithdrawal / $rate, 2).' USDT'
                 : '৳'.number_format($minWithdrawal, 2);
-            throw new RuntimeException("Minimum withdrawal amount for your package is {$minDisplay}.");
+            throw new RuntimeException("Minimum withdrawal amount is {$minDisplay}.");
+        }
+
+        if ($method->max_withdrawal_amount !== null && (float) $method->max_withdrawal_amount > 0 && $bdtRequestedAmount > (float) $method->max_withdrawal_amount) {
+            $maxVal = (float) $method->max_withdrawal_amount;
+            $maxDisplay = $currency === 'USDT'
+                ? '$'.number_format($maxVal / $rate, 2).' USDT'
+                : '৳'.number_format($maxVal, 2);
+            throw new RuntimeException("Maximum withdrawal amount for {$method->name} is {$maxDisplay}.");
         }
 
         $commissionPct = (float) $method->withdrawal_commission_percent;

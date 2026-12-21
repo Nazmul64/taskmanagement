@@ -39,33 +39,22 @@
                     @csrf
 
                     <div>
-                        <label class="block text-sm font-semibold text-slate-800 mb-2">1. Select Deposit Method</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <label for="depositMethodSelect" class="block text-sm font-semibold text-slate-800 mb-2">1. Select Deposit Method</label>
+                        <select id="depositMethodSelect" name="payment_method_id" onchange="selectDepositDropdown(this)" required
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 focus:outline-none">
                             @foreach($depositMethods as $idx => $pm)
-                                <label class="pmCard cursor-pointer border rounded-xl p-3.5 flex items-center gap-3 transition hover:border-emerald-500 {{ $idx === 0 ? 'border-emerald-600 bg-emerald-50/50 ring-1 ring-emerald-500' : 'border-slate-200 bg-white' }}">
-                                    <input type="radio" name="payment_method_id" value="{{ $pm->id }}" @checked($idx === 0)
-                                           data-account="{{ $pm->account_number }}"
-                                           data-link="{{ $pm->payment_link }}"
-                                           data-image="{{ $pm->image_url }}"
-                                           data-name="{{ $pm->name }}"
-                                           data-currency="{{ $pm->currency ?? 'BDT' }}"
-                                           data-type="{{ $pm->account_type }}"
-                                           data-instructions="{{ $pm->instructions }}"
-                                           onchange="selectDepositCard(this)" class="sr-only">
-                                    @if($pm->image_url)
-                                        <img src="{{ $pm->image_url }}" alt="{{ $pm->name }}" class="w-10 h-10 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0">
-                                    @else
-                                        <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">
-                                            {{ strtoupper(substr($pm->name, 0, 2)) }}
-                                        </div>
-                                    @endif
-                                    <div class="min-w-0">
-                                        <div class="text-sm font-semibold text-slate-900 truncate">{{ $pm->name }}</div>
-                                        <div class="text-[11px] text-slate-500 font-medium">{{ $pm->currency ?? 'BDT' }} {{ $pm->account_type ? '• '.$pm->account_type : '' }}</div>
-                                    </div>
-                                </label>
+                                <option value="{{ $pm->id }}" @selected($idx === 0)
+                                        data-account="{{ $pm->account_number }}"
+                                        data-link="{{ $pm->payment_link }}"
+                                        data-image="{{ $pm->image_url }}"
+                                        data-name="{{ $pm->name }}"
+                                        data-currency="{{ $pm->currency ?? 'BDT' }}"
+                                        data-type="{{ $pm->account_type }}"
+                                        data-instructions="{{ $pm->instructions }}">
+                                    {{ $pm->name }} ({{ $pm->currency ?? 'BDT' }}{{ $pm->account_type ? ' • '.$pm->account_type : '' }})
+                                </option>
                             @endforeach
-                        </div>
+                        </select>
                     </div>
 
                     <div id="depositDetailsBox" class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm space-y-2"></div>
@@ -133,40 +122,44 @@
 
 @push('scripts')
 <script>
-function selectDepositCard(input) {
-    document.querySelectorAll('.pmCard').forEach(el => {
-        el.classList.remove('border-emerald-600', 'bg-emerald-50/50', 'ring-1', 'ring-emerald-500');
-        el.classList.add('border-slate-200', 'bg-white');
-    });
-    input.closest('.pmCard')?.classList.remove('border-slate-200', 'bg-white');
-    input.closest('.pmCard')?.classList.add('border-emerald-600', 'bg-emerald-50/50', 'ring-1', 'ring-emerald-500');
-
-    const acc = input.dataset.account || '';
-    const link = input.dataset.link || '';
-    const curr = input.dataset.currency || 'BDT';
-    const type = input.dataset.type || '';
-    const inst = input.dataset.instructions || '';
+function selectDepositDropdown(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt) return;
+    const acc = opt.dataset.account || '';
+    const link = opt.dataset.link || '';
+    const img = opt.dataset.image || '';
+    const name = opt.dataset.name || '';
+    const curr = opt.dataset.currency || 'BDT';
+    const type = opt.dataset.type || '';
+    const inst = opt.dataset.instructions || '';
 
     document.getElementById('depAmtLabel').textContent = curr === 'USDT' ? 'Amount (USDT $) *' : 'Amount (BDT ৳) *';
     document.getElementById('depSenderLabel').textContent = curr === 'USDT' ? 'Your Binance ID / Sender Wallet *' : 'Your Sender Number *';
 
-    let html = '';
+    let html = `<div class="flex items-center gap-3 pb-2 border-b border-slate-200">`;
+    if (img) {
+        html += `<img src="${img}" alt="${name}" class="w-11 h-11 rounded-lg object-contain border border-slate-200 bg-white p-1 shrink-0">`;
+    } else {
+        html += `<div class="w-11 h-11 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">${name.slice(0,2).toUpperCase()}</div>`;
+    }
+    html += `<div><div class="font-bold text-slate-900 text-sm">${name}</div><div class="text-[11px] text-slate-500">${curr}${type ? ' • ' + type : ''}</div></div></div>`;
+
     if (acc) {
-        html += `<div class="flex flex-wrap items-center justify-between gap-2">
+        html += `<div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div><span class="text-slate-500 text-xs">${curr === 'USDT' ? 'Binance ID / TRC20 Address:' : 'Send Money To:'}</span> <strong class="font-mono text-slate-900 select-all ml-1">${acc}</strong> ${type ? `<span class="text-xs text-slate-500">(${type})</span>` : ''}</div>
             <button type="button" onclick="navigator.clipboard?.writeText('${acc}'); window.showToast?.('success','Copied','Account ID copied to clipboard.',2000)" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Copy</button>
         </div>`;
     }
     if (link) {
-        html += `<div><a href="${link}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs">Open Binance / Payment Link ↗</a></div>`;
+        html += `<div class="pt-1"><a href="${link}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs">Open Binance / Payment Link ↗</a></div>`;
     }
     if (inst) {
-        html += `<div class="text-xs text-slate-600">${inst}</div>`;
+        html += `<div class="text-xs text-slate-600 pt-1">${inst}</div>`;
     }
-    document.getElementById('depositDetailsBox').innerHTML = html || '<div class="text-xs text-slate-500">Enter your transfer details below.</div>';
+    document.getElementById('depositDetailsBox').innerHTML = html;
 }
 
-const firstChecked = document.querySelector('input[name="payment_method_id"]:checked');
-if (firstChecked) selectDepositCard(firstChecked);
+const depSel = document.getElementById('depositMethodSelect');
+if (depSel) selectDepositDropdown(depSel);
 </script>
 @endpush

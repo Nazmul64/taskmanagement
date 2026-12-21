@@ -31,6 +31,8 @@ class PaymentMethodAdminController extends Controller
             'account_type' => ['nullable', 'string', 'max:80'],
             'instructions' => ['nullable', 'string', 'max:1000'],
             'withdrawal_commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'min_withdrawal_amount' => ['nullable', 'numeric', 'min:0'],
+            'max_withdrawal_amount' => ['nullable', 'numeric', 'min:0'],
             'display_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
@@ -57,6 +59,8 @@ class PaymentMethodAdminController extends Controller
             'supports_deposit' => $request->boolean('supports_deposit', true),
             'supports_withdrawal' => $request->boolean('supports_withdrawal', true),
             'withdrawal_commission_percent' => $validated['withdrawal_commission_percent'],
+            'min_withdrawal_amount' => $validated['min_withdrawal_amount'] ?? null,
+            'max_withdrawal_amount' => $validated['max_withdrawal_amount'] ?? null,
             'is_active' => true,
             'display_order' => (int) ($validated['display_order'] ?? ((int) PaymentMethod::max('display_order') + 1)),
         ]);
@@ -76,6 +80,8 @@ class PaymentMethodAdminController extends Controller
             'account_type' => ['nullable', 'string', 'max:80'],
             'instructions' => ['nullable', 'string', 'max:1000'],
             'withdrawal_commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'min_withdrawal_amount' => ['nullable', 'numeric', 'min:0'],
+            'max_withdrawal_amount' => ['nullable', 'numeric', 'min:0'],
             'display_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
@@ -90,6 +96,8 @@ class PaymentMethodAdminController extends Controller
             'supports_deposit' => $request->boolean('supports_deposit'),
             'supports_withdrawal' => $request->boolean('supports_withdrawal'),
             'withdrawal_commission_percent' => $validated['withdrawal_commission_percent'],
+            'min_withdrawal_amount' => $validated['min_withdrawal_amount'] ?? null,
+            'max_withdrawal_amount' => $validated['max_withdrawal_amount'] ?? null,
             'display_order' => (int) ($validated['display_order'] ?? $paymentMethod->display_order),
         ];
 
