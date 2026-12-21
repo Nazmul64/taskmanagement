@@ -4,7 +4,7 @@
 @section('header', $plan ? "Edit Package: {$plan->name}" : 'Create New Subscription Package')
 
 @section('content')
-<div class="bg-white rounded-xl border border-slate-200 p-6 max-w-4xl">
+<div class="bg-white rounded-xl border border-slate-200 p-6 w-full shadow-sm">
     <form method="POST" enctype="multipart/form-data" action="{{ $plan ? route('admin.plans.update', $plan) : route('admin.plans.store') }}" class="space-y-6">
         @csrf
         @if ($plan) @method('PUT') @endif
@@ -72,8 +72,9 @@
                 <p class="text-[11px] text-slate-500 mt-1">Hours to lock tasks after completing daily limit (e.g. 12h or 24h).</p>
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Min Withdrawal Eligibility (BDT) *</label>
-                <input type="number" step="0.01" min="0" name="min_withdrawal_eligibility" value="{{ old('min_withdrawal_eligibility', $plan?->min_withdrawal_eligibility ?? 200) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Min Withdrawal Eligibility (Optional)</label>
+                <input type="number" step="0.01" min="0" name="min_withdrawal_eligibility" value="{{ old('min_withdrawal_eligibility', $plan?->min_withdrawal_eligibility ?? 0) }}" placeholder="0 (Optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">খালি বা 0 রাখলে কোনো প্যাকেজ লিমিট থাকবে না (পেমেন্ট মেথডের Min/Max প্রযোজ্য হবে)।</p>
             </div>
         </div>
 
@@ -88,44 +89,67 @@
             </div>
         </div>
 
-        <!-- Package Social & Website Visit + Ad Links -->
+        <!-- Package Social & Website Visit + Ad Links (Dynamic Dropdown) -->
+        @php
+            $hasFb = !empty(old('facebook_url', $plan?->facebook_url));
+            $hasYt = !empty(old('youtube_url', $plan?->youtube_url));
+            $hasWeb = !empty(old('website_url', $plan?->website_url)) || (bool) old('has_website_visit', $plan?->has_website_visit);
+            $activeLinkCount = ($hasFb ? 1 : 0) + ($hasYt ? 1 : 0) + ($hasWeb ? 1 : 0);
+            $defaultLinkMode = $activeLinkCount > 1
+                ? 'all'
+                : ($hasFb ? 'facebook' : ($hasYt ? 'youtube' : ($hasWeb ? 'website' : 'none')));
+        @endphp
         <div class="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/70">
-            <div>
-                <h3 class="text-sm font-bold text-slate-800">Package Links & Website Visit Ad Timer</h3>
-                <p class="text-xs text-slate-500">Provide Facebook, YouTube, and Website links for this package. If Website Visit is enabled, a timer will run and show an Ad to click.</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Facebook Page / Post URL</label>
-                    <input type="url" name="facebook_url" value="{{ old('facebook_url', $plan?->facebook_url) }}" placeholder="https://facebook.com/..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <h3 class="text-sm font-bold text-slate-800">Package Target Link (Optional)</h3>
+                    <p class="text-xs text-slate-500">প্ল্যাটফর্ম সিলেক্ট করলে শুধু ওই প্ল্যাটফর্মের ইনপুট বক্সই আসবে। সবকিছুই অপশনাল।</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">YouTube Channel / Video URL</label>
-                    <input type="url" name="youtube_url" value="{{ old('youtube_url', $plan?->youtube_url) }}" placeholder="https://youtube.com/..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Website Visit URL</label>
-                    <input type="url" name="website_url" value="{{ old('website_url', $plan?->website_url) }}" placeholder="https://example.com" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <label for="planLinkModeSelect" class="block text-xs font-semibold text-slate-700 mb-1">Select Platform / Link Type</label>
+                    <select id="planLinkModeSelect" onchange="togglePlanLinkFields()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium">
+                        <option value="none" @selected($defaultLinkMode === 'none')>None (কোনো লিংক ছাড়া)</option>
+                        <option value="facebook" @selected($defaultLinkMode === 'facebook')>Facebook (Page / Post Like, Comment, Share)</option>
+                        <option value="youtube" @selected($defaultLinkMode === 'youtube')>YouTube (Channel Subscribe / Video Watch)</option>
+                        <option value="website" @selected($defaultLinkMode === 'website')>Website Visit (+ Timer & Sponsored Ad)</option>
+                        <option value="all" @selected($defaultLinkMode === 'all')>Multiple / All Platforms</option>
+                    </select>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <label class="inline-flex items-center gap-2 text-sm text-slate-700 py-2">
-                    <input type="checkbox" name="has_website_visit" value="1" @checked(old('has_website_visit', $plan?->has_website_visit)) class="rounded border-slate-300">
-                    Enable Website Visit Timer
-                </label>
+            <div id="planFbSection" class="hidden">
+                <label class="block text-xs font-medium text-slate-700 mb-1">Facebook Page / Post URL (Optional)</label>
+                <input type="url" name="facebook_url" value="{{ old('facebook_url', $plan?->facebook_url) }}" placeholder="https://facebook.com/..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">কাস্টমার লাইক, কমেন্ট নাকি শেয়ার করবে তা নিচের Description-এ লিখে দিন।</p>
+            </div>
+
+            <div id="planYtSection" class="hidden">
+                <label class="block text-xs font-medium text-slate-700 mb-1">YouTube Channel / Video URL (Optional)</label>
+                <input type="url" name="youtube_url" value="{{ old('youtube_url', $plan?->youtube_url) }}" placeholder="https://youtube.com/..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            </div>
+
+            <div id="planWebSection" class="hidden space-y-3">
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Website Timer (Seconds)</label>
-                    <input type="number" min="0" max="3600" name="website_visit_timer_seconds" value="{{ old('website_visit_timer_seconds', $plan?->website_visit_timer_seconds ?? 30) }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Website Visit URL (Optional)</label>
+                    <input type="url" name="website_url" value="{{ old('website_url', $plan?->website_url) }}" placeholder="https://..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Post-Timer Ad Title</label>
-                    <input type="text" name="ad_title" value="{{ old('ad_title', $plan?->ad_title) }}" placeholder="Click Sponsored Ad to Claim" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Post-Timer Ad URL</label>
-                    <input type="url" name="ad_url" value="{{ old('ad_url', $plan?->ad_url) }}" placeholder="https://..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 py-2">
+                        <input type="checkbox" name="has_website_visit" value="1" @checked(old('has_website_visit', $plan?->has_website_visit)) class="rounded border-slate-300">
+                        Enable Website Visit Timer
+                    </label>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Website Timer (Seconds)</label>
+                        <input type="number" min="0" max="3600" name="website_visit_timer_seconds" value="{{ old('website_visit_timer_seconds', $plan?->website_visit_timer_seconds ?? 0) }}" placeholder="0" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Post-Timer Ad Title (Optional)</label>
+                        <input type="text" name="ad_title" value="{{ old('ad_title', $plan?->ad_title) }}" placeholder="Click Sponsored Ad to Claim" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Post-Timer Ad URL (Optional)</label>
+                        <input type="url" name="ad_url" value="{{ old('ad_url', $plan?->ad_url) }}" placeholder="https://..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    </div>
                 </div>
             </div>
         </div>
@@ -201,6 +225,14 @@ function updateProfitPreview() {
         }
     }
 }
+function togglePlanLinkFields() {
+    const mode = document.getElementById('planLinkModeSelect')?.value || 'none';
+    document.getElementById('planFbSection')?.classList.toggle('hidden', mode !== 'facebook' && mode !== 'all');
+    document.getElementById('planYtSection')?.classList.toggle('hidden', mode !== 'youtube' && mode !== 'all');
+    document.getElementById('planWebSection')?.classList.toggle('hidden', mode !== 'website' && mode !== 'all');
+}
+
 updateProfitPreview();
+togglePlanLinkFields();
 </script>
 @endsection

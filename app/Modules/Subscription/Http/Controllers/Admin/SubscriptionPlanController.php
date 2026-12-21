@@ -34,8 +34,7 @@ class SubscriptionPlanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $this->validatePlan($request);
-        $validated['has_website_visit'] = $request->boolean('has_website_visit');
+        $validated = $this->normalizePlanData($request, $this->validatePlan($request));
 
         if ($request->hasFile('image')) {
             $validated['image'] = $this->storePlanImage($request);
@@ -56,8 +55,7 @@ class SubscriptionPlanController extends Controller
 
     public function update(Request $request, SubscriptionPlan $plan): RedirectResponse
     {
-        $validated = $this->validatePlan($request);
-        $validated['has_website_visit'] = $request->boolean('has_website_visit');
+        $validated = $this->normalizePlanData($request, $this->validatePlan($request));
 
         if ($request->hasFile('image')) {
             $validated['image'] = $this->storePlanImage($request);
@@ -67,6 +65,18 @@ class SubscriptionPlanController extends Controller
         $this->planService->update($plan, $validated, $features);
 
         return redirect()->route('admin.plans.index')->with('success', 'Subscription package updated successfully.');
+    }
+
+    private function normalizePlanData(Request $request, array $validated): array
+    {
+        $validated['has_website_visit'] = $request->boolean('has_website_visit');
+        $validated['website_visit_timer_seconds'] = (int) ($validated['website_visit_timer_seconds'] ?? 0);
+        $validated['min_withdrawal_eligibility'] = (float) ($validated['min_withdrawal_eligibility'] ?? 0);
+        $validated['profit_percentage'] = (float) ($validated['profit_percentage'] ?? 0);
+        $validated['task_reset_hours'] = (int) ($validated['task_reset_hours'] ?? 12);
+        $validated['display_order'] = (int) ($validated['display_order'] ?? 0);
+
+        return $validated;
     }
 
     public function toggleStatus(SubscriptionPlan $plan): RedirectResponse
@@ -148,7 +158,7 @@ class SubscriptionPlanController extends Controller
             'task_reset_hours' => ['required', 'integer', 'min:1', 'max:168'],
             'total_task_limit' => ['nullable', 'integer', 'min:1'],
             'max_daily_reward' => ['nullable', 'numeric', 'min:0'],
-            'min_withdrawal_eligibility' => ['required', 'numeric', 'min:0'],
+            'min_withdrawal_eligibility' => ['nullable', 'numeric', 'min:0'],
             'facebook_url' => ['nullable', 'url', 'max:2048'],
             'youtube_url' => ['nullable', 'url', 'max:2048'],
             'website_url' => ['nullable', 'url', 'max:2048'],
@@ -156,7 +166,7 @@ class SubscriptionPlanController extends Controller
             'ad_title' => ['nullable', 'string', 'max:200'],
             'ad_url' => ['nullable', 'url', 'max:2048'],
             'status' => ['required', 'in:active,inactive'],
-            'display_order' => ['required', 'integer', 'min:0'],
+            'display_order' => ['nullable', 'integer', 'min:0'],
         ]);
     }
 
