@@ -62,9 +62,9 @@
                 <span>Tasks & Rewards</span>
             </a>
             @php
-                $pendingClientJobsCount = \Illuminate\Support\Facades\Schema::hasTable('tasks')
-                    ? \App\Modules\Task\Models\Task::whereNotNull('client_user_id')->where('approval_status', 'pending_admin')->count()
-                    : 0;
+                $pendingClientJobsCount = \Illuminate\Support\Facades\Cache::remember('admin_pending_client_jobs_cnt', 30, fn () =>
+                    \App\Modules\Task\Models\Task::whereNotNull('client_user_id')->where('approval_status', 'pending_admin')->count()
+                );
             @endphp
             <a href="{{ route('admin.tasks.index', ['filter' => 'client']) }}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg {{ request()->routeIs('admin.tasks.index') && request()->query('filter') === 'client' ? 'bg-emerald-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Client Posts</span>
@@ -113,9 +113,9 @@
                 <span>Support & Telegram Bot</span>
             </a>
             @php
-                $adminUnreadChats = \Illuminate\Support\Facades\Schema::hasTable('support_messages')
-                    ? \App\Models\SupportMessage::where('sender_role', 'user')->where('is_read_by_admin', false)->count()
-                    : 0;
+                $adminUnreadChats = \Illuminate\Support\Facades\Cache::remember('admin_unread_chats_cnt', 20, fn () =>
+                    \App\Models\SupportMessage::where('sender_role', 'user')->where('is_read_by_admin', false)->count()
+                );
             @endphp
             <a href="{{ route('admin.livechat.index') }}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg {{ request()->routeIs('admin.livechat.*') ? 'bg-emerald-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Live Support Chat</span>

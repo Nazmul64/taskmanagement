@@ -86,6 +86,13 @@ class SubscriptionPlan extends Model
         };
     }
 
+    protected static function booted(): void
+    {
+        $clear = fn () => \Illuminate\Support\Facades\Cache::forget('api_active_plans_raw');
+        static::saved($clear);
+        static::deleted($clear);
+    }
+
     public function getDurationLabelAttribute(): string
     {
         $unit = $this->duration_value === 1

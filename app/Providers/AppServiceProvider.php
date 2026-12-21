@@ -21,6 +21,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::share('siteSettings', SiteSetting::current());
+        View::composer('*', function ($view) {
+            $view->with('siteSettings', SiteSetting::current());
+        });
     }
 }

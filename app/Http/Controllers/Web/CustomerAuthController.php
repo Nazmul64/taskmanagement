@@ -37,11 +37,13 @@ class CustomerAuthController extends Controller
     }
     public function landing(): View
     {
-        $plans = SubscriptionPlan::with('features')
-            ->where('status', 'active')
-            ->orderBy('display_order')
-            ->orderBy('price_bdt')
-            ->get();
+        $plans = \Illuminate\Support\Facades\Cache::remember('api_active_plans_raw', 300, function () {
+            return SubscriptionPlan::with('features')
+                ->where('status', 'active')
+                ->orderBy('display_order')
+                ->orderBy('price_bdt')
+                ->get();
+        });
 
         $sliders = \App\Models\Slider::activeCached();
         $notices = \App\Models\Notice::activeCached();

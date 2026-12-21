@@ -31,7 +31,9 @@
 <body class="text-slate-800 min-h-screen flex flex-col">
     @php
         $navUser = auth()->user();
-        $unreadNotifCount = $navUser ? $navUser->platformNotifications()->where('is_read', false)->count() : 0;
+        $unreadNotifCount = $navUser
+            ? \Illuminate\Support\Facades\Cache::remember('user_unread_notif_'.$navUser->id, 20, fn () => $navUser->platformNotifications()->where('is_read', false)->count())
+            : 0;
     @endphp
 
     <!-- Top Navigation Bar -->

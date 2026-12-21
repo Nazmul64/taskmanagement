@@ -25,11 +25,13 @@ class SubscriptionApiController extends Controller
         $activeSubs = $user ? $this->subscriptionEngine->getActiveValidSubscriptions($user) : collect();
         $activePlanIds = $activeSubs->pluck('subscription_plan_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        $plans = SubscriptionPlan::with('features')
-            ->where('status', 'active')
-            ->orderBy('display_order')
-            ->orderBy('price_bdt')
-            ->get()
+        $plans = \Illuminate\Support\Facades\Cache::remember('api_active_plans_raw', 300, function () {
+            return SubscriptionPlan::with('features')
+                ->where('status', 'active')
+                ->orderBy('display_order')
+                ->orderBy('price_bdt')
+                ->get();
+        })
             ->map(fn (SubscriptionPlan $plan) => [
                 'id' => $plan->id,
                 'is_current_active' => in_array((int) $plan->id, $activePlanIds, true),
