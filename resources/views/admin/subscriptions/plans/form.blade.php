@@ -16,12 +16,12 @@
                 <input type="text" name="name" value="{{ old('name', $plan?->name) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Subscription Price (BDT) *</label>
-                <input type="number" step="0.01" min="0" id="priceBdtInput" name="price_bdt" value="{{ old('price_bdt', $plan?->price_bdt ?? 5000) }}" oninput="updateProfitPreview()" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Subscription Price (BDT)</label>
+                <input type="number" step="0.01" min="0" id="priceBdtInput" name="price_bdt" value="{{ old('price_bdt', $plan?->price_bdt ?? 5000) }}" oninput="updateProfitPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Profit Percentage (%) *</label>
-                <input type="number" step="0.01" min="0" max="10000" id="profitPctInput" name="profit_percentage" value="{{ old('profit_percentage', $plan?->profit_percentage ?? 40) }}" oninput="updateProfitPreview()" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Profit Percentage (%)</label>
+                <input type="number" step="0.01" min="0" max="10000" id="profitPctInput" name="profit_percentage" value="{{ old('profit_percentage', $plan?->profit_percentage ?? 40) }}" oninput="updateProfitPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
         </div>
 
@@ -43,11 +43,11 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Duration Value *</label>
-                <input type="number" min="1" name="duration_value" value="{{ old('duration_value', $plan?->duration_value ?? 30) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Duration Value</label>
+                <input type="number" min="1" name="duration_value" value="{{ old('duration_value', $plan?->duration_value ?? 30) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Duration Unit *</label>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Duration Unit</label>
                 <select name="duration_unit" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach (['days' => 'Days', 'months' => 'Months', 'years' => 'Years'] as $val => $label)
                         <option value="{{ $val }}" @selected(old('duration_unit', $plan?->duration_unit ?? 'days') === $val)>{{ $label }}</option>
@@ -55,8 +55,8 @@
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Daily / Cycle Task Limit *</label>
-                <input type="number" min="1" id="dailyTaskLimitInput" name="daily_task_limit" value="{{ old('daily_task_limit', $plan?->daily_task_limit ?? 10) }}" oninput="updateProfitPreview()" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Daily / Cycle Task Limit</label>
+                <input type="number" min="1" id="dailyTaskLimitInput" name="daily_task_limit" value="{{ old('daily_task_limit', $plan?->daily_task_limit ?? 10) }}" oninput="updateProfitPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
         </div>
 
@@ -67,8 +67,8 @@
                 <p class="text-[11px] text-slate-500 mt-1" id="dailyEarningHint">Optional fixed reward per task for this package.</p>
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Task Reset Cooldown (Hours) *</label>
-                <input type="number" min="1" max="168" name="task_reset_hours" value="{{ old('task_reset_hours', $plan?->task_reset_hours ?? 12) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Task Reset Cooldown (Hours)</label>
+                <input type="number" min="1" max="168" name="task_reset_hours" value="{{ old('task_reset_hours', $plan?->task_reset_hours ?? 12) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <p class="text-[11px] text-slate-500 mt-1">Hours to lock tasks after completing daily limit (e.g. 12h or 24h).</p>
             </div>
             <div>
@@ -163,8 +163,8 @@
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Display Order *</label>
-                <input type="number" min="0" name="display_order" value="{{ old('display_order', $plan?->display_order ?? 0) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Display Order (Optional)</label>
+                <input type="number" min="0" name="display_order" value="{{ old('display_order', $plan?->display_order ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Package Image (`public/uploads/subscription`)</label>
@@ -176,13 +176,13 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Description</label>
-            <textarea name="description" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('description', $plan?->description) }}</textarea>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Description (Optional)</label>
+            <textarea name="description" rows="2" placeholder="Optional package description..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('description', $plan?->description) }}</textarea>
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Package Features (One per line)</label>
-            <textarea name="features_text" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('features_text', $plan ? $plan->features->pluck('feature_label')->implode("\n") : '') }}</textarea>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Package Features (Optional — One per line)</label>
+            <textarea name="features_text" rows="4" placeholder="Optional features, one per line..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('features_text', $plan ? $plan->features->pluck('feature_label')->implode("\n") : '') }}</textarea>
         </div>
 
         <div class="flex items-center gap-3 pt-2">

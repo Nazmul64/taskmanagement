@@ -40,7 +40,7 @@ class SubscriptionPlanController extends Controller
             $validated['image'] = $this->storePlanImage($request);
         }
 
-        $features = $this->parseFeatures($request->input('features_text', ''));
+        $features = $this->parseFeatures((string) ($request->input('features_text') ?? ''));
         $this->planService->create($validated, $features);
 
         return redirect()->route('admin.plans.index')->with('success', 'Subscription package created successfully.');
@@ -61,7 +61,7 @@ class SubscriptionPlanController extends Controller
             $validated['image'] = $this->storePlanImage($request);
         }
 
-        $features = $this->parseFeatures($request->input('features_text', ''));
+        $features = $this->parseFeatures((string) ($request->input('features_text') ?? ''));
         $this->planService->update($plan, $validated, $features);
 
         return redirect()->route('admin.plans.index')->with('success', 'Subscription package updated successfully.');
@@ -69,11 +69,16 @@ class SubscriptionPlanController extends Controller
 
     private function normalizePlanData(Request $request, array $validated): array
     {
+        $validated['price_bdt'] = (float) ($validated['price_bdt'] ?? 0);
+        $validated['profit_percentage'] = (float) ($validated['profit_percentage'] ?? 0);
+        $validated['duration_value'] = (int) ($validated['duration_value'] ?? 30);
+        $validated['duration_unit'] = $validated['duration_unit'] ?: 'days';
+        $validated['daily_task_limit'] = (int) ($validated['daily_task_limit'] ?? 1);
+        $validated['task_reset_hours'] = (int) ($validated['task_reset_hours'] ?? 12);
+        $validated['min_withdrawal_eligibility'] = (float) ($validated['min_withdrawal_eligibility'] ?? 0);
         $validated['has_website_visit'] = $request->boolean('has_website_visit');
         $validated['website_visit_timer_seconds'] = (int) ($validated['website_visit_timer_seconds'] ?? 0);
-        $validated['min_withdrawal_eligibility'] = (float) ($validated['min_withdrawal_eligibility'] ?? 0);
-        $validated['profit_percentage'] = (float) ($validated['profit_percentage'] ?? 0);
-        $validated['task_reset_hours'] = (int) ($validated['task_reset_hours'] ?? 12);
+        $validated['status'] = $validated['status'] ?: 'active';
         $validated['display_order'] = (int) ($validated['display_order'] ?? 0);
 
         return $validated;
@@ -149,13 +154,13 @@ class SubscriptionPlanController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'image', 'max:4096'],
-            'price_bdt' => ['required', 'numeric', 'min:0'],
-            'profit_percentage' => ['required', 'numeric', 'min:0', 'max:10000'],
-            'duration_value' => ['required', 'integer', 'min:1'],
-            'duration_unit' => ['required', 'in:days,months,years'],
-            'daily_task_limit' => ['required', 'integer', 'min:1'],
+            'price_bdt' => ['nullable', 'numeric', 'min:0'],
+            'profit_percentage' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'duration_value' => ['nullable', 'integer', 'min:1'],
+            'duration_unit' => ['nullable', 'in:days,months,years'],
+            'daily_task_limit' => ['nullable', 'integer', 'min:1'],
             'per_task_reward' => ['nullable', 'numeric', 'min:0'],
-            'task_reset_hours' => ['required', 'integer', 'min:1', 'max:168'],
+            'task_reset_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
             'total_task_limit' => ['nullable', 'integer', 'min:1'],
             'max_daily_reward' => ['nullable', 'numeric', 'min:0'],
             'min_withdrawal_eligibility' => ['nullable', 'numeric', 'min:0'],
@@ -165,7 +170,7 @@ class SubscriptionPlanController extends Controller
             'website_visit_timer_seconds' => ['nullable', 'integer', 'min:0', 'max:3600'],
             'ad_title' => ['nullable', 'string', 'max:200'],
             'ad_url' => ['nullable', 'url', 'max:2048'],
-            'status' => ['required', 'in:active,inactive'],
+            'status' => ['nullable', 'in:active,inactive'],
             'display_order' => ['nullable', 'integer', 'min:0'],
         ]);
     }
