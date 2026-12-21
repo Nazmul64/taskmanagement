@@ -53,18 +53,21 @@ class CustomerTaskController extends Controller
                 'query' => $request->query(),
             ]);
         } else {
+            $isFreeTrial = ! ($slotSummary['has_active_subscription'] ?? false);
             $taskCollection = Task::with(['category', 'client:id,name,avatar', 'creator:id,name,avatar'])
                 ->withCount(['submissions as active_submissions_count' => fn ($q) => $q->whereIn('status', ['pending', 'under_review', 'approved'])])
                 ->where('status', 'active')
                 ->when(! empty($completedTaskIds), fn ($q) => $q->whereNotIn('id', $completedTaskIds))
                 ->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', now()))
                 ->where(fn ($q) => $q->whereNull('expiration_date')->orWhere('expiration_date', '>', now()))
-                ->where(function ($q) use ($slotSummary) {
-                    $q->whereNull('subscription_plan_id');
-                    $activePlanIds = $slotSummary['active_plan_ids'] ?? [];
-                    if (! empty($activePlanIds)) {
-                        $q->orWhereIn('subscription_plan_id', $activePlanIds);
-                    }
+                ->when(! $isFreeTrial, function ($q) use ($slotSummary) {
+                    $q->where(function ($pq) use ($slotSummary) {
+                        $pq->whereNull('subscription_plan_id');
+                        $activePlanIds = $slotSummary['active_plan_ids'] ?? [];
+                        if (! empty($activePlanIds)) {
+                            $pq->orWhereIn('subscription_plan_id', $activePlanIds);
+                        }
+                    });
                 })
                 ->when($selectedCategoryId, fn ($q) => $q->where('task_category_id', $selectedCategoryId))
                 ->when($selectedLocation !== '' && $selectedLocation !== 'anywhere', function ($q) use ($selectedLocation) {
@@ -77,6 +80,7 @@ class CustomerTaskController extends Controller
                         });
                     }
                 })
+                ->when($isFreeTrial, fn ($q) => $q->orderByRaw('CASE WHEN subscription_plan_id IS NULL THEN 0 ELSE 1 END'))
                 ->orderBy('display_order')
                 ->orderBy('id')
                 ->limit($remainingLimit)
@@ -117,7 +121,8 @@ class CustomerTaskController extends Controller
         $slotSummary = $this->allocationService->getDailySlotSummary($user);
         $sub = $slotSummary['subscription'];
 
-        if ($task->subscription_plan_id !== null && ! in_array((int) $task->subscription_plan_id, $slotSummary['active_plan_ids'] ?? [], true)) {
+        $isFreeTrialAllowed = ! ($slotSummary['has_active_subscription'] ?? false) && (($slotSummary['free_trial_remaining'] ?? 0) > 0);
+        if (! $isFreeTrialAllowed && $task->subscription_plan_id !== null && ! in_array((int) $task->subscription_plan_id, $slotSummary['active_plan_ids'] ?? [], true)) {
             abort(403, 'This task belongs to another subscription package.');
         }
 

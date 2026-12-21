@@ -218,10 +218,10 @@ class TaskAllocationService
             throw new RuntimeException('This task is currently unavailable or expired.');
         }
 
-        // Mandatory package isolation: tasks bound to a specific subscription plan require user to own that active plan
-        if ($task->subscription_plan_id !== null) {
+        // Mandatory package isolation for subscribed users; Free Trial users may complete up to 3 active tasks
+        if ($summary['has_active_subscription'] && $task->subscription_plan_id !== null) {
             $activePlanIds = $summary['active_plan_ids'] ?? [];
-            if (! $summary['has_active_subscription'] || ! in_array((int) $task->subscription_plan_id, $activePlanIds, true)) {
+            if (! in_array((int) $task->subscription_plan_id, $activePlanIds, true)) {
                 throw new RuntimeException('This task belongs to another subscription package and is not available on your current plan(s).');
             }
         }
