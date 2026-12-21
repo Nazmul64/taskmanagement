@@ -232,7 +232,7 @@ class TaskAllocationService
             ->whereIn('status', ['pending', 'under_review', 'approved', 'resubmission_required'])
             ->exists();
         if ($alreadyDone) {
-            throw new RuntimeException('You have already completed this task. Please choose another available task.');
+            throw new RuntimeException('আপনি এই টাস্কটি অলরেডি কমপ্লিট করে ফেলেছেন। You have already completed this task. Please choose another available task.');
         }
 
         if ($task->max_submissions !== null) {

@@ -14,16 +14,16 @@
                     </div>
                 @endif
                 <h1 class="text-2xl font-bold text-slate-900 mt-4 tracking-tight">Sign in to your account</h1>
-                <p class="text-sm text-slate-500 mt-1">Enter your email or phone number to continue</p>
+                <p class="text-sm text-slate-500 mt-1">Enter your email to continue</p>
             </div>
 
             <form method="POST" action="{{ route('login.submit') }}" class="space-y-4">
                 @csrf
 
                 <div>
-                    <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Email or Phone</label>
+                    <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Email</label>
                     <input type="text" id="email" name="email" value="{{ old('email') }}" required autofocus
-                           placeholder="name@example.com or 017XXXXXXXX"
+                           placeholder="Enter your email"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition">
                 </div>
 
