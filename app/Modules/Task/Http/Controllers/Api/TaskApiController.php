@@ -101,8 +101,14 @@ class TaskApiController extends Controller
         $slotSummary = $this->allocationService->getDailySlotSummary($user);
         $sub = $slotSummary['subscription'];
 
-        $submittedCycleIds = $slotSummary['cycle_submitted_task_ids'] ?? [];
-        $cycleLimit = max(1, (int) ($slotSummary['daily_limit'] ?? 3));
+        $completedTaskIds = TaskSubmission::where('user_id', $user->id)
+            ->whereIn('status', ['pending', 'under_review', 'approved', 'resubmission_required'])
+            ->pluck('task_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        $remainingLimit = max(1, (int) ($slotSummary['remaining_today'] ?? $slotSummary['daily_limit'] ?? 3));
         $location = trim((string) $request->query('location', 'anywhere'));
 
         if ($slotSummary['is_locked'] ?? false) {
@@ -111,6 +117,7 @@ class TaskApiController extends Controller
             $tasks = Task::with(['category', 'client:id,name,avatar', 'creator:id,name,avatar'])
                 ->withCount(['submissions as active_submissions_count' => fn ($q) => $q->whereIn('status', ['pending', 'under_review', 'approved'])])
                 ->where('status', 'active')
+                ->when(! empty($completedTaskIds), fn ($q) => $q->whereNotIn('id', $completedTaskIds))
                 ->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', now()))
                 ->where(fn ($q) => $q->whereNull('expiration_date')->orWhere('expiration_date', '>', now()))
                 ->where(function ($q) use ($slotSummary) {
@@ -133,9 +140,9 @@ class TaskApiController extends Controller
                 })
                 ->orderBy('display_order')
                 ->orderBy('id')
-                ->limit($cycleLimit)
+                ->limit($remainingLimit)
                 ->get()
-                ->map(function (Task $task) use ($sub, $submittedCycleIds) {
+                ->map(function (Task $task) use ($sub) {
                     $dynamicReward = $sub ? $this->taskService->calculateRewardForUser($task, $sub) : (float) $task->reward_amount;
                     $poster = $task->client ?? $task->creator;
                     $limit = $task->worker_limit ?? $task->max_submissions ?? 100;
@@ -172,9 +179,10 @@ class TaskApiController extends Controller
                         'estimated_completion_minutes' => $task->estimated_completion_minutes,
                         'verification_method' => $task->verification_method,
                         'expiration_date' => $task->expiration_date?->toIso8601String(),
-                        'submitted_today' => in_array((int) $task->id, $submittedCycleIds, true),
+                        'submitted_today' => false,
                     ];
-                });
+                })
+                ->values();
         }
 
         return response()->json([

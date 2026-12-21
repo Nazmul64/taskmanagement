@@ -16,20 +16,21 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Micro-Job Action Type *</label>
-                <select name="platform_type" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="adminPlatformTypeSelect" name="platform_type" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-indigo-50/40 font-medium">
                     @foreach ([
-                        'general' => 'General Micro-Job',
+                        'website_visit_ad' => 'Website Visit + Timer + Ad Click',
                         'facebook_follow' => 'Facebook Page Follow',
                         'facebook_like' => 'Facebook Post Like',
                         'facebook_comment' => 'Facebook Post Comment',
                         'facebook_share' => 'Facebook Post Share',
                         'youtube_subscribe' => 'YouTube Channel Subscribe',
                         'youtube_watch' => 'YouTube Video Watch (Timer)',
-                        'website_visit_ad' => 'Website Visit + Timer + Ad Click',
+                        'general' => 'General Micro-Job',
                     ] as $val => $lbl)
                         <option value="{{ $val }}" @selected(old('platform_type', $task?->platform_type ?? 'general') === $val)>{{ $lbl }}</option>
                     @endforeach
                 </select>
+                <p id="platformTypeHint" class="text-[11px] text-slate-500 mt-1">অ্যাকশন টাইপ অনুযায়ী অপ্রয়োজনীয় ফিল্ডগুলো অটোমেটিক লুকিয়ে যাবে।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Task Category *</label>
@@ -63,15 +64,16 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Required Evidence Type *</label>
-                <select name="required_evidence_type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    @foreach (['screenshot' => 'Screenshot (JPG/PNG)', 'pdf' => 'PDF Document', 'screenshot_or_pdf' => 'Screenshot or PDF', 'timer_visit' => 'Website Visit Timer (No File)', 'none' => 'None'] as $v => $lbl)
+                <select id="adminEvidenceTypeSelect" name="required_evidence_type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    @foreach (['screenshot' => 'Screenshot (JPG/PNG) — স্ক্রিনশট বাধ্যতামূলক', 'pdf' => 'PDF Document', 'screenshot_or_pdf' => 'Screenshot or PDF', 'timer_visit' => 'Website Visit Timer Only (স্ক্রিনশট ছাড়া)', 'none' => 'None'] as $v => $lbl)
                         <option value="{{ $v }}" @selected(old('required_evidence_type', $task?->required_evidence_type ?? 'screenshot') === $v)>{{ $lbl }}</option>
                     @endforeach
                 </select>
+                <p class="text-[11px] text-slate-500 mt-1">ওয়েবসাইট ভিজিট করে স্ক্রিনশট নিতে চাইলে অবশ্যই <strong>Screenshot (JPG/PNG)</strong> সিলেক্ট করুন।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Verification Method *</label>
-                <select name="verification_method" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="adminVerificationMethodSelect" name="verification_method" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="manual" @selected(old('verification_method', $task?->verification_method ?? 'manual') === 'manual')>Manual Admin Review</option>
                     <option value="auto_timer" @selected(old('verification_method', $task?->verification_method) === 'auto_timer')>Auto Timer Verification</option>
                 </select>
@@ -80,21 +82,23 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Reference URL (Website / YouTube / Facebook)</label>
+                <label id="referenceUrlLabel" class="block text-sm font-medium text-slate-700 mb-1">Reference URL (Website / YouTube / Facebook)</label>
                 <input type="url" name="reference_url" value="{{ old('reference_url', $task?->reference_url) }}" placeholder="https://..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
-            <div>
+            <div id="staySecondsField">
                 <label class="block text-sm font-medium text-slate-700 mb-1">Required Stay / Watch Seconds</label>
-                <input type="number" min="0" max="3600" name="required_stay_seconds" value="{{ old('required_stay_seconds', $task?->required_stay_seconds ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input id="staySecondsInput" type="number" min="0" max="3600" name="required_stay_seconds" value="{{ old('required_stay_seconds', $task?->required_stay_seconds ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">কাস্টমারকে কত সেকেন্ড ওয়েবসাইটে/ভিডিওতে থাকতে হবে (০ = কোনো টাইমার নেই)।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Display Order (Lower = Top)</label>
                 <input type="number" min="0" name="display_order" value="{{ old('display_order', $task?->display_order ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">ছোট নম্বর সবার উপরে দেখাবে (যেমন 0, 1, 2)।</p>
             </div>
         </div>
 
         <!-- Post-Timer Ad Click Configuration -->
-        <div class="border border-amber-200 bg-amber-50/60 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div id="adClickConfigBox" class="border border-amber-200 bg-amber-50/60 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <label class="inline-flex items-center gap-2 text-sm font-medium text-amber-950 py-2">
                 <input type="checkbox" name="requires_ad_click" value="1" @checked(old('requires_ad_click', $task?->requires_ad_click)) class="rounded border-amber-300">
                 Show Ad After Timer & Require Ad Click
@@ -110,21 +114,25 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
+            <div id="maxFileSizeField">
                 <label class="block text-sm font-medium text-slate-700 mb-1">Max File Size (KB) *</label>
                 <input type="number" min="100" max="20480" name="max_evidence_size_kb" value="{{ old('max_evidence_size_kb', $task?->max_evidence_size_kb ?? 5120) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">কাস্টমারের স্ক্রিনশট/PDF এর সর্বোচ্চ সাইজ (5120 KB = 5 MB)।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Est. Time (Minutes) *</label>
                 <input type="number" min="1" name="estimated_completion_minutes" value="{{ old('estimated_completion_minutes', $task?->estimated_completion_minutes ?? 3) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">কাজটি করতে আনুমানিক কত মিনিট লাগবে (শুধু তথ্য)।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Max Submissions</label>
-                <input type="number" min="1" name="max_submissions" value="{{ old('max_submissions', $task?->max_submissions) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="number" min="1" name="max_submissions" value="{{ old('max_submissions', $task?->max_submissions) }}" placeholder="Unlimited" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">মোট কতজন ইউজার এই কাজটি করতে পারবে (খালি = আনলিমিটেড)।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Daily Availability</label>
-                <input type="number" min="1" name="daily_availability" value="{{ old('daily_availability', $task?->daily_availability) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="number" min="1" name="daily_availability" value="{{ old('daily_availability', $task?->daily_availability) }}" placeholder="Unlimited" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">প্রতিদিন সর্বোচ্চ কতজন এই কাজ করতে পারবে (খালি = আনলিমিটেড)।</p>
             </div>
         </div>
 
@@ -132,10 +140,12 @@
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Start Date</label>
                 <input type="datetime-local" name="start_date" value="{{ old('start_date', $task?->start_date?->format('Y-m-d\TH:i')) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">কবে থেকে টাস্কটি শো করবে (খালি রাখলে এখনই)।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Expiration Date</label>
                 <input type="datetime-local" name="expiration_date" value="{{ old('expiration_date', $task?->expiration_date?->format('Y-m-d\TH:i')) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">কবে টাস্কটি বন্ধ হবে (খালি = মেয়াদ নেই)।</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Task Status *</label>
@@ -212,6 +222,63 @@
 
         catSelect.addEventListener('change', function () { populateSubcategories(false); });
         populateSubcategories(true);
+
+        // Dynamic field toggle based on Micro-Job Action Type
+        const platformSelect = document.getElementById('adminPlatformTypeSelect');
+        const evidenceSelect = document.getElementById('adminEvidenceTypeSelect');
+        const stayField = document.getElementById('staySecondsField');
+        const stayInput = document.getElementById('staySecondsInput');
+        const adBox = document.getElementById('adClickConfigBox');
+        const refLabel = document.getElementById('referenceUrlLabel');
+        const hint = document.getElementById('platformTypeHint');
+        const maxFileField = document.getElementById('maxFileSizeField');
+
+        function syncEvidenceFields() {
+            const ev = evidenceSelect.value;
+            const needsFile = ['screenshot', 'pdf', 'screenshot_or_pdf'].includes(ev);
+            maxFileField.style.display = needsFile ? '' : 'none';
+        }
+
+        function syncPlatformFields(isInitial) {
+            const type = platformSelect.value;
+            const isSocialNoTimer = ['facebook_follow', 'facebook_like', 'facebook_comment', 'facebook_share', 'youtube_subscribe'].includes(type);
+            const isYoutubeWatch = type === 'youtube_watch';
+            const isWebsite = type === 'website_visit_ad';
+
+            if (isSocialNoTimer) {
+                stayField.style.display = 'none';
+                adBox.style.display = 'none';
+                if (!isInitial) {
+                    stayInput.value = 0;
+                    evidenceSelect.value = 'screenshot';
+                }
+                refLabel.textContent = type.startsWith('facebook') ? 'Facebook Page / Post URL' : 'YouTube Channel URL';
+                hint.textContent = 'সোশ্যাল সাবস্ক্রাইব/ফলো/লাইক টাস্ক: টাইমার ও অ্যাড বক্স লুকানো আছে, স্ক্রিনশট আপলোড বাধ্যতামূলক থাকবে।';
+            } else if (isYoutubeWatch) {
+                stayField.style.display = '';
+                adBox.style.display = 'none';
+                if (!isInitial) evidenceSelect.value = 'screenshot';
+                refLabel.textContent = 'YouTube Video URL';
+                hint.textContent = 'ভিডিও ওয়াচ টাস্ক: নিচে কত সেকেন্ড ভিডিও দেখতে হবে সেট করুন ও স্ক্রিনশট নিন।';
+            } else if (isWebsite) {
+                stayField.style.display = '';
+                adBox.style.display = '';
+                if (!isInitial) evidenceSelect.value = 'screenshot';
+                refLabel.textContent = 'Target Website URL';
+                hint.textContent = 'ওয়েবসাইট ভিজিট টাস্ক: টাইমার, স্পনসরড অ্যাড এবং স্ক্রিনশট (Screenshot সিলেক্ট থাকলে) চালু থাকবে।';
+            } else {
+                stayField.style.display = '';
+                adBox.style.display = '';
+                refLabel.textContent = 'Reference URL (Website / YouTube / Facebook)';
+                hint.textContent = 'অ্যাকশন টাইপ অনুযায়ী অপ্রয়োজনীয় ফিল্ডগুলো অটোমেটিক লুকিয়ে যাবে।';
+            }
+
+            syncEvidenceFields();
+        }
+
+        platformSelect.addEventListener('change', function () { syncPlatformFields(false); });
+        evidenceSelect.addEventListener('change', syncEvidenceFields);
+        syncPlatformFields(true);
     })();
 </script>
 @endsection

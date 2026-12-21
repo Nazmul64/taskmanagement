@@ -226,9 +226,13 @@ class TaskAllocationService
             }
         }
 
-        // Prevent duplicate active submission for same task within the current cycle
-        if (in_array((int) $task->id, $summary['cycle_submitted_task_ids'] ?? [], true)) {
-            throw new RuntimeException('You have already completed this task in the current cycle. Wait for the next cycle.');
+        // Prevent duplicate submission for a task the user has already completed
+        $alreadyDone = TaskSubmission::where('user_id', $user->id)
+            ->where('task_id', $task->id)
+            ->whereIn('status', ['pending', 'under_review', 'approved', 'resubmission_required'])
+            ->exists();
+        if ($alreadyDone) {
+            throw new RuntimeException('You have already completed this task. Please choose another available task.');
         }
 
         if ($task->max_submissions !== null) {

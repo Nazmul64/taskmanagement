@@ -38,8 +38,14 @@ class CustomerTaskController extends Controller
         $selectedCategoryId = $request->filled('category_id') ? $request->integer('category_id') : null;
         $selectedLocation = trim((string) $request->query('location', 'anywhere'));
 
-        $submittedCycleIds = $slotSummary['cycle_submitted_task_ids'] ?? [];
-        $cycleLimit = max(1, (int) ($slotSummary['daily_limit'] ?? 3));
+        $completedTaskIds = TaskSubmission::where('user_id', $user->id)
+            ->whereIn('status', ['pending', 'under_review', 'approved', 'resubmission_required'])
+            ->pluck('task_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        $remainingLimit = max(1, (int) ($slotSummary['remaining_today'] ?? $slotSummary['daily_limit'] ?? 3));
 
         if ($slotSummary['is_locked'] ?? false) {
             $tasks = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15, 1, [
@@ -50,6 +56,7 @@ class CustomerTaskController extends Controller
             $taskCollection = Task::with(['category', 'client:id,name,avatar', 'creator:id,name,avatar'])
                 ->withCount(['submissions as active_submissions_count' => fn ($q) => $q->whereIn('status', ['pending', 'under_review', 'approved'])])
                 ->where('status', 'active')
+                ->when(! empty($completedTaskIds), fn ($q) => $q->whereNotIn('id', $completedTaskIds))
                 ->where(fn ($q) => $q->whereNull('start_date')->orWhere('start_date', '<=', now()))
                 ->where(fn ($q) => $q->whereNull('expiration_date')->orWhere('expiration_date', '>', now()))
                 ->where(function ($q) use ($slotSummary) {
@@ -72,13 +79,13 @@ class CustomerTaskController extends Controller
                 })
                 ->orderBy('display_order')
                 ->orderBy('id')
-                ->limit($cycleLimit)
+                ->limit($remainingLimit)
                 ->get()
-                ->map(function (Task $task) use ($sub, $submittedCycleIds) {
+                ->map(function (Task $task) use ($sub) {
                     $task->dynamic_reward = $sub
                         ? $this->taskService->calculateRewardForUser($task, $sub)
                         : (float) $task->reward_amount;
-                    $task->submitted_today = in_array((int) $task->id, $submittedCycleIds, true);
+                    $task->submitted_today = false;
 
                     return $task;
                 });
@@ -86,7 +93,7 @@ class CustomerTaskController extends Controller
             $tasks = new \Illuminate\Pagination\LengthAwarePaginator(
                 $taskCollection,
                 $taskCollection->count(),
-                max(15, $cycleLimit),
+                max(15, $remainingLimit),
                 1,
                 ['path' => $request->url(), 'query' => $request->query()]
             );
@@ -122,8 +129,7 @@ class CustomerTaskController extends Controller
         $todaySubmission = TaskSubmission::with('evidences')
             ->where('user_id', $user->id)
             ->where('task_id', $task->id)
-            ->whereDate('submitted_at', today())
-            ->whereIn('status', ['pending', 'under_review', 'approved'])
+            ->whereIn('status', ['pending', 'under_review', 'approved', 'resubmission_required'])
             ->latest('submitted_at')
             ->first();
 

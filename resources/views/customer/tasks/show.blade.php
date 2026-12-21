@@ -161,7 +161,7 @@
             @elseif($todaySubmission)
                 <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 space-y-3">
                     <div class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                        ✓ Already Submitted Today
+                        ✓ Already Completed / Submitted
                     </div>
                     <h2 class="font-bold text-emerald-950">Submission #{{ $todaySubmission->submission_code }}</h2>
                     <p class="text-sm text-emerald-800">
