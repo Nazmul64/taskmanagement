@@ -82,6 +82,10 @@
                                class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.referral.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Referral
                             </a>
+                            <a href="{{ route('customer.social.feed') }}"
+                               class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.social.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
+                                Community
+                            </a>
                             <a href="{{ route('customer.leaderboard.index') }}"
                                class="px-2.5 py-2 rounded-lg font-medium whitespace-nowrap transition {{ request()->routeIs('customer.leaderboard.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100' }}">
                                 Leaderboard
@@ -192,6 +196,8 @@
                 <a href="{{ route('customer.kyc.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.kyc.*') ? 'bg-sky-50 text-sky-700 font-semibold' : 'text-sky-700 font-medium' }}">KYC Verification (Blue Tick)</a>
                 <a href="{{ route('customer.support.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.support.*') ? 'bg-sky-50 text-sky-700 font-bold' : 'text-sky-700 font-semibold' }}">💬 Customer Support & Live Chat</a>
                 <a href="{{ route('customer.referral.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.referral.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Referral & Commission</a>
+                <a href="{{ route('customer.social.feed') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.social.*') ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-indigo-700 font-semibold' }}">🌐 Community Feed & Live Chat</a>
+                <a href="{{ route('customer.social.friends') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.social.friends') ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-700' }}">👥 Friends & Requests</a>
                 <a href="{{ route('customer.leaderboard.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.leaderboard.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Leaderboard (Rank 1-10)</a>
                 <a href="{{ route('customer.client.dashboard') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.client.*') ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-emerald-700 font-semibold' }}">Client Mode (Post Job)</a>
                 <a href="{{ route('customer.notifications.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('customer.notifications.*') ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-700' }}">Notifications ({{ $unreadNotifCount }})</a>

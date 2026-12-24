@@ -22,11 +22,15 @@ class TaskSubmissionReviewController extends Controller
 
         $submissions = TaskSubmission::with(['user', 'task.category', 'evidences'])
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->orderByRaw("CASE WHEN status IN ('pending', 'under_review', 'resubmission_required') THEN 0 WHEN status = 'rejected' THEN 1 ELSE 2 END")
             ->latest('submitted_at')
-            ->paginate(20)
+            ->paginate(25)
             ->withQueryString();
 
-        return view('admin.submissions.index', compact('submissions', 'status'));
+        $pendingCount = TaskSubmission::whereIn('status', ['pending', 'under_review'])->count();
+        $approvedCount = TaskSubmission::where('status', 'approved')->count();
+
+        return view('admin.submissions.index', compact('submissions', 'status', 'pendingCount', 'approvedCount'));
     }
 
     public function show(TaskSubmission $submission): View
@@ -67,6 +71,7 @@ class TaskSubmissionReviewController extends Controller
                 : null;
 
             $this->verificationService->approve($submission, $request->user(), $override, $validated['notes'] ?? null);
+            \Illuminate\Support\Facades\Cache::forget('admin_pending_submissions_cnt');
 
             return back()->with('success', 'Submission approved and reward credited to user wallet!');
         } catch (RuntimeException $e) {
@@ -77,16 +82,54 @@ class TaskSubmissionReviewController extends Controller
     public function reject(Request $request, TaskSubmission $submission): RedirectResponse
     {
         $validated = $request->validate([
-            'reason' => ['required', 'string', 'max:1000'],
+            'reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
         try {
-            $this->verificationService->reject($submission, $request->user(), $validated['reason']);
+            $reason = trim((string) ($validated['reason'] ?? '')) ?: 'Rejected by Admin';
+            $this->verificationService->reject($submission, $request->user(), $reason);
+            \Illuminate\Support\Facades\Cache::forget('admin_pending_submissions_cnt');
 
             return back()->with('success', 'Submission rejected and user notified.');
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    public function bulkDeleteApproved(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'submission_ids' => ['required', 'array', 'min:1'],
+            'submission_ids.*' => ['integer'],
+        ]);
+
+        $subs = TaskSubmission::with('evidences')
+            ->whereIn('id', $validated['submission_ids'])
+            ->where('status', 'approved')
+            ->get();
+
+        $deleted = 0;
+        foreach ($subs as $sub) {
+            foreach ($sub->evidences as $ev) {
+                if ($ev->file_path) {
+                    $pub = public_path($ev->file_path);
+                    $sto = storage_path('app/public/'.$ev->file_path);
+                    if (is_file($pub)) {
+                        @unlink($pub);
+                    } elseif (is_file($sto)) {
+                        @unlink($sto);
+                    }
+                }
+            }
+            $sub->evidences()->delete();
+            $sub->reviews()->delete();
+            $sub->delete();
+            $deleted++;
+        }
+
+        \Illuminate\Support\Facades\Cache::forget('admin_pending_submissions_cnt');
+
+        return back()->with('success', "{$deleted} approved submission(s) permanently deleted.");
     }
 
     public function requestResubmission(Request $request, TaskSubmission $submission): RedirectResponse

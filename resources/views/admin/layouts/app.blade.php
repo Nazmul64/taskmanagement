@@ -72,8 +72,16 @@
                     <span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">{{ $pendingClientJobsCount }}</span>
                 @endif
             </a>
-            <a href="{{ route('admin.submissions.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.submissions.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+            @php
+                $pendingSubmissionsCount = \Illuminate\Support\Facades\Cache::remember('admin_pending_submissions_cnt', 15, fn () =>
+                    \App\Modules\Task\Models\TaskSubmission::whereIn('status', ['pending', 'under_review'])->count()
+                );
+            @endphp
+            <a href="{{ route('admin.submissions.index') }}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg {{ request()->routeIs('admin.submissions.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Task Submissions Review</span>
+                @if($pendingSubmissionsCount > 0)
+                    <span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold animate-pulse">{{ $pendingSubmissionsCount }}</span>
+                @endif
             </a>
 
             <p class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Referral Module</p>

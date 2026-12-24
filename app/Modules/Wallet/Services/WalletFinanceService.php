@@ -322,16 +322,21 @@ class WalletFinanceService
 
         return DB::transaction(function () use ($user, $method, $bdtRequestedAmount, $currency, $inputAmount, $rate, $accountNumber, $commissionPct, $commissionAmount, $netPayable) {
             $lockedUser = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
-            $before = (float) $lockedUser->wallet_balance;
+            $walletBalance = (float) $lockedUser->wallet_balance;
 
-            if ($before < $bdtRequestedAmount) {
+            // Hold-based withdrawal: balance is NOT deducted until Admin approves,
+            // but pending withdrawals reserve (hold) balance so user cannot double-withdraw.
+            $pendingHeld = (float) WalletWithdrawal::where('user_id', $lockedUser->id)
+                ->where('status', 'pending')
+                ->sum('requested_amount');
+            $availableForWithdraw = round($walletBalance - $pendingHeld, 2);
+
+            if ($availableForWithdraw < $bdtRequestedAmount) {
                 $availDisplay = $currency === 'USDT'
-                    ? '$'.number_format($before / $rate, 2).' USDT'
-                    : '৳'.number_format($before, 2);
-                throw new RuntimeException("Insufficient wallet balance. Available: {$availDisplay}.");
+                    ? '$'.number_format(max(0, $availableForWithdraw) / $rate, 2).' USDT'
+                    : '৳'.number_format(max(0, $availableForWithdraw), 2);
+                throw new RuntimeException("Insufficient available balance (after pending withdrawal holds). Available: {$availDisplay}.");
             }
-
-            $after = round($before - $bdtRequestedAmount, 2);
 
             $withdrawal = WalletWithdrawal::create([
                 'withdrawal_code' => 'WDR-'.now()->format('Ymd').'-'.strtoupper(Str::random(6)),
@@ -348,23 +353,6 @@ class WalletFinanceService
                 'net_payable_amount' => $netPayable,
                 'status' => 'pending',
             ]);
-
-            WalletTransaction::create([
-                'user_id' => $lockedUser->id,
-                'idempotency_key' => 'wallet_withdrawal:'.$withdrawal->id,
-                'reference_type' => 'wallet_withdrawal',
-                'reference_id' => $withdrawal->id,
-                'type' => 'withdrawal',
-                'direction' => 'debit',
-                'amount' => $bdtRequestedAmount,
-                'balance_before' => $before,
-                'balance_after' => $after,
-                'status' => 'completed',
-                'description' => "Withdrawal request ({$withdrawal->withdrawal_code}) via {$method->name} ({$inputAmount} {$currency}) — Commission: {$commissionPct}% (৳{$commissionAmount}), Net: ৳{$netPayable}",
-            ]);
-
-            $lockedUser->wallet_balance = $after;
-            $lockedUser->save();
 
             dispatch(function () use ($withdrawal, $lockedUser) {
                 \App\Services\TelegramNotifier::notifyWithdrawal($withdrawal, $lockedUser);
@@ -383,6 +371,37 @@ class WalletFinanceService
                 throw new RuntimeException('Only pending withdrawals can be approved.');
             }
 
+            // Deduct user's wallet balance NOW upon Admin approval (idempotent for any legacy pre-hold requests)
+            $alreadyDebited = WalletTransaction::where('idempotency_key', 'wallet_withdrawal:'.$locked->id)->exists();
+            if (! $alreadyDebited) {
+                $lockedUser = User::where('id', $locked->user_id)->lockForUpdate()->firstOrFail();
+                $before = (float) $lockedUser->wallet_balance;
+                $amount = (float) $locked->requested_amount;
+
+                if ($before < $amount) {
+                    throw new RuntimeException("User wallet balance (৳{$before}) is now lower than withdrawal amount (৳{$amount}).");
+                }
+
+                $after = round($before - $amount, 2);
+
+                WalletTransaction::create([
+                    'user_id' => $lockedUser->id,
+                    'idempotency_key' => 'wallet_withdrawal:'.$locked->id,
+                    'reference_type' => 'wallet_withdrawal',
+                    'reference_id' => $locked->id,
+                    'type' => 'withdrawal',
+                    'direction' => 'debit',
+                    'amount' => $amount,
+                    'balance_before' => $before,
+                    'balance_after' => $after,
+                    'status' => 'completed',
+                    'description' => "Withdrawal approved ({$locked->withdrawal_code}) via {$locked->payment_method_name} — Commission: {$locked->commission_percent}% (৳{$locked->commission_amount}), Net: ৳{$locked->net_payable_amount}",
+                ]);
+
+                $lockedUser->wallet_balance = $after;
+                $lockedUser->save();
+            }
+
             $locked->update([
                 'status' => 'approved',
                 'admin_notes' => $notes,
@@ -395,7 +414,7 @@ class WalletFinanceService
                 null,
                 'withdrawal_approved',
                 'Withdrawal Paid & Approved!',
-                "Your withdrawal {$locked->withdrawal_code} (Net ৳{$locked->net_payable_amount} after {$locked->commission_percent}% commission) has been sent to {$locked->payment_method_name} ({$locked->account_number})."
+                "Your withdrawal {$locked->withdrawal_code} (Net ৳{$locked->net_payable_amount} after {$locked->commission_percent}% commission) has been approved and deducted from your wallet."
             );
 
             return $locked->fresh();
@@ -412,26 +431,31 @@ class WalletFinanceService
             }
 
             $lockedUser = User::where('id', $locked->user_id)->lockForUpdate()->firstOrFail();
-            $before = (float) $lockedUser->wallet_balance;
-            $refund = (float) $locked->requested_amount;
-            $after = round($before + $refund, 2);
 
-            WalletTransaction::create([
-                'user_id' => $lockedUser->id,
-                'idempotency_key' => 'wallet_withdrawal_refund:'.$locked->id,
-                'reference_type' => 'wallet_withdrawal',
-                'reference_id' => $locked->id,
-                'type' => 'withdrawal_refund',
-                'direction' => 'credit',
-                'amount' => $refund,
-                'balance_before' => $before,
-                'balance_after' => $after,
-                'status' => 'completed',
-                'description' => "Withdrawal rejected & refunded ({$locked->withdrawal_code}): {$reason}",
-            ]);
+            // Only refund if this was a legacy withdrawal that had already deducted balance on request
+            $wasDebited = WalletTransaction::where('idempotency_key', 'wallet_withdrawal:'.$locked->id)->exists();
+            if ($wasDebited) {
+                $before = (float) $lockedUser->wallet_balance;
+                $refund = (float) $locked->requested_amount;
+                $after = round($before + $refund, 2);
 
-            $lockedUser->wallet_balance = $after;
-            $lockedUser->save();
+                WalletTransaction::create([
+                    'user_id' => $lockedUser->id,
+                    'idempotency_key' => 'wallet_withdrawal_refund:'.$locked->id,
+                    'reference_type' => 'wallet_withdrawal',
+                    'reference_id' => $locked->id,
+                    'type' => 'withdrawal_refund',
+                    'direction' => 'credit',
+                    'amount' => $refund,
+                    'balance_before' => $before,
+                    'balance_after' => $after,
+                    'status' => 'completed',
+                    'description' => "Withdrawal rejected & refunded ({$locked->withdrawal_code}): {$reason}",
+                ]);
+
+                $lockedUser->wallet_balance = $after;
+                $lockedUser->save();
+            }
 
             $locked->update([
                 'status' => 'rejected',
@@ -444,8 +468,8 @@ class WalletFinanceService
                 $lockedUser->id,
                 null,
                 'withdrawal_rejected',
-                'Withdrawal Rejected & Refunded',
-                "Your withdrawal {$locked->withdrawal_code} was rejected and ৳{$refund} was refunded to your wallet. Reason: {$reason}"
+                'Withdrawal Rejected',
+                "Your withdrawal {$locked->withdrawal_code} was rejected and the held balance has been released. Reason: {$reason}"
             );
 
             return $locked->fresh();

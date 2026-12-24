@@ -89,4 +89,27 @@ Route::middleware(['auth:sanctum', 'not_blocked'])->group(function () {
         Route::get('/jobs', [ClientAndLeaderboardApiController::class, 'myJobs']);
         Route::post('/jobs', [ClientAndLeaderboardApiController::class, 'postJob']);
     });
+
+    // Social Community: Posts (Like/Comment/Share), Friend Requests, Block & User-to-User Live Chat
+    Route::prefix('social')->group(function () {
+        Route::get('/posts', [\App\Http\Controllers\Api\SocialApiController::class, 'posts']);
+        Route::post('/posts', [\App\Http\Controllers\Api\SocialApiController::class, 'createPost']);
+        Route::delete('/posts/{post}', [\App\Http\Controllers\Api\SocialApiController::class, 'deletePost']);
+        Route::post('/posts/{post}/like', [\App\Http\Controllers\Api\SocialApiController::class, 'toggleLike']);
+        Route::get('/posts/{post}/comments', [\App\Http\Controllers\Api\SocialApiController::class, 'comments']);
+        Route::post('/posts/{post}/comments', [\App\Http\Controllers\Api\SocialApiController::class, 'addComment']);
+        Route::post('/posts/{post}/share', [\App\Http\Controllers\Api\SocialApiController::class, 'sharePost']);
+
+        Route::get('/friends', [\App\Http\Controllers\Api\SocialApiController::class, 'friendsOverview']);
+        Route::post('/friends/request/{user}', [\App\Http\Controllers\Api\SocialApiController::class, 'sendFriendRequest']);
+        Route::post('/friends/accept/{friendship}', [\App\Http\Controllers\Api\SocialApiController::class, 'acceptFriendRequest']);
+        Route::post('/friends/reject/{friendship}', [\App\Http\Controllers\Api\SocialApiController::class, 'rejectFriendRequest']);
+        Route::delete('/friends/{user}', [\App\Http\Controllers\Api\SocialApiController::class, 'unfriend']);
+
+        Route::post('/block/{user}', [\App\Http\Controllers\Api\SocialApiController::class, 'blockUser']);
+        Route::delete('/block/{user}', [\App\Http\Controllers\Api\SocialApiController::class, 'unblockUser']);
+
+        Route::get('/chat/{user}', [\App\Http\Controllers\Api\SocialApiController::class, 'chatMessages']);
+        Route::post('/chat/{user}', [\App\Http\Controllers\Api\SocialApiController::class, 'sendChatMessage']);
+    });
 });

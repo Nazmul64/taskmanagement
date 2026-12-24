@@ -114,6 +114,29 @@ Route::middleware(['auth', 'not_blocked'])->group(function () {
         Route::get('/jobs/create', [ClientPortalController::class, 'create'])->name('jobs.create');
         Route::post('/jobs', [ClientPortalController::class, 'store'])->name('jobs.store');
     });
+
+    // Social Community: Posts (Like/Comment/Share), Friend Requests, Block & User-to-User Live Chat
+    Route::prefix('community')->name('customer.social.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\CustomerSocialController::class, 'feed'])->name('feed');
+        Route::post('/posts', [\App\Http\Controllers\Web\CustomerSocialController::class, 'createPost'])->name('posts.create');
+        Route::delete('/posts/{post}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'deletePost'])->name('posts.delete');
+        Route::post('/posts/{post}/like', [\App\Http\Controllers\Web\CustomerSocialController::class, 'toggleLike'])->name('posts.like');
+        Route::post('/posts/{post}/comment', [\App\Http\Controllers\Web\CustomerSocialController::class, 'addComment'])->name('posts.comment');
+        Route::post('/posts/{post}/share', [\App\Http\Controllers\Web\CustomerSocialController::class, 'sharePost'])->name('posts.share');
+
+        Route::get('/friends', [\App\Http\Controllers\Web\CustomerSocialController::class, 'friends'])->name('friends');
+        Route::post('/friends/request/{user}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'sendFriendRequest'])->name('friends.request');
+        Route::post('/friends/accept/{friendship}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'acceptFriendRequest'])->name('friends.accept');
+        Route::post('/friends/reject/{friendship}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'rejectFriendRequest'])->name('friends.reject');
+        Route::delete('/friends/{user}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'unfriend'])->name('friends.unfriend');
+
+        Route::post('/block/{user}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'blockUser'])->name('block');
+        Route::delete('/block/{user}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'unblockUser'])->name('unblock');
+
+        Route::get('/chat/{user}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'chat'])->name('chat');
+        Route::get('/chat/{user}/poll', [\App\Http\Controllers\Web\CustomerSocialController::class, 'chatPoll'])->name('chat.poll');
+        Route::post('/chat/{user}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'sendChat'])->name('chat.send');
+    });
 });
 
 // Admin Panel
@@ -161,6 +184,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Task Module — Submissions Review
         Route::get('submissions', [TaskSubmissionReviewController::class, 'index'])->name('submissions.index');
+        Route::post('submissions/bulk-delete-approved', [TaskSubmissionReviewController::class, 'bulkDeleteApproved'])->name('submissions.bulk_delete_approved');
         Route::get('submissions/{submission}', [TaskSubmissionReviewController::class, 'show'])->name('submissions.show');
         Route::post('submissions/{submission}/under-review', [TaskSubmissionReviewController::class, 'markUnderReview'])->name('submissions.under_review');
         Route::post('submissions/{submission}/approve', [TaskSubmissionReviewController::class, 'approve'])->name('submissions.approve');
