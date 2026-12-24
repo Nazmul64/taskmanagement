@@ -51,4 +51,17 @@ class SettingsApiController extends Controller
 
         return response()->json(['notices' => $notices]);
     }
+
+    public function privacyPolicy(): JsonResponse
+    {
+        $s = SiteSetting::current();
+
+        return response()->json([
+            'app_name' => $s->app_name ?? $s->website_name ?? 'Social Community Workspace',
+            'privacy_policy' => $s->effective_privacy_policy,
+            'terms_of_service' => $s->terms_of_service ?? '',
+            'privacy_url' => url('/privacy-policy'),
+            'account_deletion_url' => url('/account-deletion'),
+        ]);
+    }
 }

@@ -60,9 +60,11 @@ class SocialApiController extends Controller
     {
         $me = $request->user();
         $blockedIds = $this->blockedUserIds($me->id);
+        $settings = \App\Models\SiteSetting::current();
 
         $posts = SocialPost::with([
             'user:id,name,avatar,kyc_verified,country',
+            'sharedPost.user:id,name,avatar,kyc_verified,country',
             'comments' => fn ($q) => $q->with('user:id,name,avatar,kyc_verified')->latest()->limit(3),
         ])
             ->withCount(['likes', 'comments'])
@@ -89,9 +91,17 @@ class SocialApiController extends Controller
                 'created_at' => $p->created_at?->toIso8601String(),
                 'created_human' => $p->created_at?->diffForHumans(),
                 'author' => $p->user ? $this->formatUser($p->user) : null,
+                'shared_post' => $p->sharedPost ? [
+                    'id' => $p->sharedPost->id,
+                    'content' => $p->sharedPost->content,
+                    'image_url' => $p->sharedPost->image_url,
+                    'created_human' => $p->sharedPost->created_at?->diffForHumans(),
+                    'author' => $p->sharedPost->user ? $this->formatUser($p->sharedPost->user) : null,
+                ] : null,
                 'recent_comments' => $p->comments->reverse()->values()->map(fn (SocialPostComment $c) => [
                     'id' => $c->id,
                     'body' => $c->body,
+                    'is_owner' => $c->user_id === $me->id,
                     'created_human' => $c->created_at?->diffForHumans(),
                     'author' => $c->user ? [
                         'id' => $c->user->id,
@@ -103,15 +113,28 @@ class SocialApiController extends Controller
             ];
         });
 
-        return response()->json(['posts' => $data]);
+        return response()->json([
+            'social_posts_enabled' => (bool) ($settings->social_posts_enabled ?? true),
+            'social_image_posts_enabled' => (bool) ($settings->social_image_posts_enabled ?? true),
+            'posts' => $data,
+        ]);
     }
 
     public function createPost(Request $request): JsonResponse
     {
+        $settings = \App\Models\SiteSetting::current();
+        if (! ($settings->social_posts_enabled ?? true) && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Posting is currently disabled by Admin.'], 403);
+        }
+
         $validated = $request->validate([
-            'content' => ['nullable', 'string', 'max:3000'],
+            'content' => ['nullable', 'string', 'max:5000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
         ]);
+
+        if ($request->hasFile('image') && ! ($settings->social_image_posts_enabled ?? true) && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Image posting is currently disabled by Admin. You can still post unlimited text!'], 403);
+        }
 
         $content = trim((string) ($validated['content'] ?? ''));
         if ($content === '' && ! $request->hasFile('image')) {
@@ -141,6 +164,59 @@ class SocialApiController extends Controller
             'message' => 'Post published!',
             'post' => $post->load('user:id,name,avatar,kyc_verified,country'),
         ], 201);
+    }
+
+    public function updatePost(Request $request, SocialPost $post): JsonResponse
+    {
+        if ($post->user_id !== $request->user()->id && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'You can only edit your own posts.'], 403);
+        }
+
+        $settings = \App\Models\SiteSetting::current();
+        $validated = $request->validate([
+            'content' => ['nullable', 'string', 'max:5000'],
+            'remove_image' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
+        ]);
+
+        if ($request->hasFile('image') && ! ($settings->social_image_posts_enabled ?? true) && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Image posting is currently disabled by Admin.'], 403);
+        }
+
+        $imagePath = $post->image;
+        if ($request->boolean('remove_image') && $imagePath) {
+            if (is_file(public_path($imagePath))) {
+                @unlink(public_path($imagePath));
+            }
+            $imagePath = null;
+        }
+
+        if ($request->hasFile('image')) {
+            if ($imagePath && is_file(public_path($imagePath))) {
+                @unlink(public_path($imagePath));
+            }
+            $file = $request->file('image');
+            $relDir = 'uploads/posts/'.now()->format('Y/m');
+            $dir = public_path($relDir);
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'post_'.now()->format('YmdHis').'_'.Str::random(8).'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($dir, $filename);
+            $imagePath = $relDir.'/'.$filename;
+        }
+
+        $content = trim((string) ($validated['content'] ?? ''));
+        if ($content === '' && ! $imagePath && ! $post->shared_post_id) {
+            return response()->json(['message' => 'Post cannot be empty.'], 422);
+        }
+
+        $post->update([
+            'content' => $content !== '' ? $content : null,
+            'image' => $imagePath,
+        ]);
+
+        return response()->json(['message' => 'Post updated!', 'post' => $post->fresh()]);
     }
 
     public function deletePost(Request $request, SocialPost $post): JsonResponse
@@ -178,7 +254,8 @@ class SocialApiController extends Controller
 
     public function comments(Request $request, SocialPost $post): JsonResponse
     {
-        $blockedIds = $this->blockedUserIds($request->user()->id);
+        $meId = $request->user()->id;
+        $blockedIds = $this->blockedUserIds($meId);
         $comments = $post->comments()
             ->with('user:id,name,avatar,kyc_verified')
             ->when(! empty($blockedIds), fn ($q) => $q->whereNotIn('user_id', $blockedIds))
@@ -187,6 +264,7 @@ class SocialApiController extends Controller
             ->map(fn (SocialPostComment $c) => [
                 'id' => $c->id,
                 'body' => $c->body,
+                'is_owner' => $c->user_id === $meId,
                 'created_human' => $c->created_at?->diffForHumans(),
                 'author' => $c->user ? [
                     'id' => $c->user->id,
@@ -220,6 +298,7 @@ class SocialApiController extends Controller
             'comment' => [
                 'id' => $comment->id,
                 'body' => $comment->body,
+                'is_owner' => true,
                 'created_human' => $comment->created_at?->diffForHumans(),
                 'author' => $comment->user ? [
                     'id' => $comment->user->id,
@@ -232,15 +311,83 @@ class SocialApiController extends Controller
         ], 201);
     }
 
-    public function sharePost(Request $request, SocialPost $post): JsonResponse
+    public function updateComment(Request $request, SocialPostComment $comment): JsonResponse
     {
-        $post->increment('shares_count');
+        // Strictly only the comment author can edit their own comment
+        if ($comment->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'You can only edit your own comment.'], 403);
+        }
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $comment->update(['body' => trim($validated['body'])]);
 
         return response()->json([
-            'message' => 'Post shared!',
-            'shares_count' => (int) $post->fresh()->shares_count,
-            'share_url' => url('/community#post-'.$post->id),
+            'message' => 'Comment updated!',
+            'body' => $comment->body,
         ]);
+    }
+
+    public function deleteComment(Request $request, SocialPostComment $comment): JsonResponse
+    {
+        if ($comment->user_id !== $request->user()->id && ! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'You can only delete your own comment.'], 403);
+        }
+
+        $postId = $comment->post_id;
+        $comment->delete();
+
+        return response()->json([
+            'message' => 'Comment deleted.',
+            'comments_count' => SocialPostComment::where('post_id', $postId)->count(),
+        ]);
+    }
+
+    public function sharePost(Request $request, SocialPost $post): JsonResponse
+    {
+        $validated = $request->validate([
+            'repost_to_feed' => ['nullable', 'boolean'],
+            'caption' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $originalId = $post->shared_post_id ?: $post->id;
+        $post->increment('shares_count');
+
+        $repost = null;
+        if ($request->boolean('repost_to_feed')) {
+            $repost = SocialPost::create([
+                'user_id' => $request->user()->id,
+                'content' => trim((string) ($validated['caption'] ?? '')) ?: null,
+                'shared_post_id' => $originalId,
+            ]);
+        }
+
+        return response()->json([
+            'message' => $repost ? 'Shared to your Community Feed!' : 'Post link ready to share!',
+            'shares_count' => (int) $post->fresh()->shares_count,
+            'share_url' => url('/community#post-'.$originalId),
+            'repost_id' => $repost?->id,
+        ]);
+    }
+
+    public function reportPost(Request $request, SocialPost $post): JsonResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:120'],
+            'details' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        \App\Models\SocialPostReport::create([
+            'post_id' => $post->id,
+            'reporter_id' => $request->user()->id,
+            'reason' => trim($validated['reason']),
+            'details' => trim((string) ($validated['details'] ?? '')) ?: null,
+            'status' => 'pending',
+        ]);
+
+        return response()->json(['message' => 'Post reported to our moderation team. Thank you for keeping the community safe.'], 201);
     }
 
     // ─── FRIENDS, REQUESTS & BLOCKING ──────────────────────────────────
@@ -315,7 +462,7 @@ class SocialApiController extends Controller
 
         $excludeDiscover = array_values(array_unique(array_merge([$me->id], $friendIds, $pendingOtherIds, $allBlockedIds)));
 
-        $discover = User::where('is_blocked', false)
+        $discover = User::where('is_active', true)
             ->whereNotIn('id', $excludeDiscover)
             ->when($search !== '', fn ($q) => $q->where(fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('referral_code', 'like', "%{$search}%")))
             ->latest()

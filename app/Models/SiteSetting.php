@@ -19,6 +19,10 @@ class SiteSetting extends Model
         'website_logo',
         'website_favicon',
         'usdt_to_bdt_rate',
+        'social_posts_enabled',
+        'social_image_posts_enabled',
+        'privacy_policy',
+        'terms_of_service',
         'telegram_bot_token',
         'telegram_chat_id',
         'telegram_notify_enabled',
@@ -28,6 +32,8 @@ class SiteSetting extends Model
     {
         return [
             'usdt_to_bdt_rate' => 'decimal:4',
+            'social_posts_enabled' => 'boolean',
+            'social_image_posts_enabled' => 'boolean',
             'telegram_notify_enabled' => 'boolean',
         ];
     }
@@ -37,6 +43,43 @@ class SiteSetting extends Model
         $rate = (float) ($this->usdt_to_bdt_rate ?? 120);
 
         return $rate > 0 ? $rate : 120.0;
+    }
+
+    public function getEffectivePrivacyPolicyAttribute(): string
+    {
+        if (! empty(trim((string) $this->privacy_policy))) {
+            return (string) $this->privacy_policy;
+        }
+
+        $app = $this->app_name ?: ($this->website_name ?: 'Social Community Workspace');
+
+        return <<<TEXT
+Privacy Policy — {$app}
+
+Last Updated: December 2026
+
+Welcome to {$app}, a Social Community & Workspace platform. Your privacy and safety are important to us.
+
+1. Information We Collect
+- Account details you provide during registration (name, email, phone number, country, and optional profile photo).
+- Community content you voluntarily share (posts, photos, comments, friend requests, and messages).
+- Support inquiries and verification documents if you request verified profile status.
+
+2. How We Use Your Information
+- To operate and personalize your Social Community & Workspace experience.
+- To enable social features such as posts, likes, comments, friend connections, and live messaging.
+- To maintain community safety, moderate reported content, and prevent abuse or spam.
+
+3. User Safety, Blocking & Content Moderation
+- You can block any user at any time to hide their posts and prevent them from messaging or contacting you.
+- You can report any inappropriate post directly from the post menu; our moderation team reviews all reports promptly.
+
+4. Account Deletion & Data Removal
+- You can permanently delete your account at any time from Profile Settings inside the app or website, or via our Account Deletion page. Once deleted, your profile and login access are permanently removed.
+
+5. Contact Us
+- If you have questions about this Privacy Policy or your personal data, please contact us through the in-app Support Live Chat.
+TEXT;
     }
 
     public function convertFromBdt(float $bdtAmount, string $currency = 'BDT'): float

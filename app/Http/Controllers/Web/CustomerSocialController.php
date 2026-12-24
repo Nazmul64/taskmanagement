@@ -45,9 +45,11 @@ class CustomerSocialController extends Controller
     {
         $me = $request->user();
         $blockedIds = $this->blockedUserIds($me->id);
+        $settings = \App\Models\SiteSetting::current();
 
         $posts = SocialPost::with([
             'user:id,name,avatar,kyc_verified,country',
+            'sharedPost.user:id,name,avatar,kyc_verified,country',
             'comments' => fn ($q) => $q->with('user:id,name,avatar,kyc_verified')->latest()->limit(5),
         ])
             ->withCount(['likes', 'comments'])
@@ -62,16 +64,27 @@ class CustomerSocialController extends Controller
 
         $incomingCount = Friendship::where('receiver_id', $me->id)->where('status', 'pending')->count();
         $unreadChatCount = UserChatMessage::where('receiver_id', $me->id)->where('is_read', false)->count();
+        $socialPostsEnabled = (bool) ($settings->social_posts_enabled ?? true);
+        $socialImagePostsEnabled = (bool) ($settings->social_image_posts_enabled ?? true);
 
-        return view('customer.social.feed', compact('posts', 'likedPostIds', 'incomingCount', 'unreadChatCount'));
+        return view('customer.social.feed', compact('posts', 'likedPostIds', 'incomingCount', 'unreadChatCount', 'socialPostsEnabled', 'socialImagePostsEnabled'));
     }
 
     public function createPost(Request $request): RedirectResponse
     {
+        $settings = \App\Models\SiteSetting::current();
+        if (! ($settings->social_posts_enabled ?? true) && ! $request->user()->isAdmin()) {
+            return back()->with('error', 'Posting is currently disabled by Admin.');
+        }
+
         $validated = $request->validate([
-            'content' => ['nullable', 'string', 'max:3000'],
+            'content' => ['nullable', 'string', 'max:5000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
         ]);
+
+        if ($request->hasFile('image') && ! ($settings->social_image_posts_enabled ?? true) && ! $request->user()->isAdmin()) {
+            return back()->with('error', 'Image posting is currently disabled by Admin. You can post unlimited text!');
+        }
 
         $content = trim((string) ($validated['content'] ?? ''));
         if ($content === '' && ! $request->hasFile('image')) {
@@ -98,6 +111,49 @@ class CustomerSocialController extends Controller
         ]);
 
         return back()->with('success', 'Post published to Community Feed!');
+    }
+
+    public function updatePost(Request $request, SocialPost $post): RedirectResponse
+    {
+        if ($post->user_id !== $request->user()->id && ! $request->user()->isAdmin()) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'content' => ['nullable', 'string', 'max:5000'],
+            'remove_image' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
+        ]);
+
+        $imagePath = $post->image;
+        if ($request->boolean('remove_image') && $imagePath) {
+            if (is_file(public_path($imagePath))) {
+                @unlink(public_path($imagePath));
+            }
+            $imagePath = null;
+        }
+
+        if ($request->hasFile('image')) {
+            if ($imagePath && is_file(public_path($imagePath))) {
+                @unlink(public_path($imagePath));
+            }
+            $file = $request->file('image');
+            $relDir = 'uploads/posts/'.now()->format('Y/m');
+            $dir = public_path($relDir);
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'post_'.now()->format('YmdHis').'_'.Str::random(8).'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($dir, $filename);
+            $imagePath = $relDir.'/'.$filename;
+        }
+
+        $post->update([
+            'content' => trim((string) ($validated['content'] ?? '')) ?: null,
+            'image' => $imagePath,
+        ]);
+
+        return back()->with('success', 'Post updated!');
     }
 
     public function deletePost(Request $request, SocialPost $post): RedirectResponse
@@ -140,11 +196,61 @@ class CustomerSocialController extends Controller
         return back()->with('success', 'Comment posted.');
     }
 
-    public function sharePost(SocialPost $post): RedirectResponse
+    public function updateComment(Request $request, SocialPostComment $comment): RedirectResponse
     {
+        if ($comment->user_id !== $request->user()->id) {
+            abort(403, 'You can only edit your own comment.');
+        }
+        $validated = $request->validate(['body' => ['required', 'string', 'max:1000']]);
+        $comment->update(['body' => trim($validated['body'])]);
+
+        return back()->with('success', 'Comment updated!');
+    }
+
+    public function deleteComment(Request $request, SocialPostComment $comment): RedirectResponse
+    {
+        if ($comment->user_id !== $request->user()->id && ! $request->user()->isAdmin()) {
+            abort(403);
+        }
+        $comment->delete();
+
+        return back()->with('success', 'Comment deleted.');
+    }
+
+    public function sharePost(Request $request, SocialPost $post): RedirectResponse
+    {
+        $originalId = $post->shared_post_id ?: $post->id;
         $post->increment('shares_count');
 
+        if ($request->boolean('repost_to_feed')) {
+            SocialPost::create([
+                'user_id' => $request->user()->id,
+                'content' => trim((string) $request->input('caption', '')) ?: null,
+                'shared_post_id' => $originalId,
+            ]);
+
+            return back()->with('success', 'Shared to your Community Feed!');
+        }
+
         return back()->with('success', 'Post shared!');
+    }
+
+    public function reportPost(Request $request, SocialPost $post): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:120'],
+            'details' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        \App\Models\SocialPostReport::create([
+            'post_id' => $post->id,
+            'reporter_id' => $request->user()->id,
+            'reason' => trim($validated['reason']),
+            'details' => trim((string) ($validated['details'] ?? '')) ?: null,
+            'status' => 'pending',
+        ]);
+
+        return back()->with('success', 'Post reported to Admin moderation. Thank you!');
     }
 
     public function friends(Request $request): View
@@ -196,7 +302,7 @@ class CustomerSocialController extends Controller
         );
         $exclude = array_values(array_unique(array_merge([$me->id], $friendIds, $pendingIds, $allBlockedIds)));
 
-        $discover = User::where('is_blocked', false)
+        $discover = User::where('is_active', true)
             ->whereNotIn('id', $exclude)
             ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
             ->latest()

@@ -21,6 +21,7 @@ Route::post('/auth/reset-password', [PasswordResetController::class, 'apiReset']
 Route::get('/subscriptions/plans', [SubscriptionApiController::class, 'plans']);
 Route::get('/payment-methods', [WalletApiController::class, 'paymentMethods']);
 Route::get('/settings', [SettingsApiController::class, 'show']);
+Route::get('/privacy-policy', [SettingsApiController::class, 'privacyPolicy']);
 Route::get('/sliders', [SettingsApiController::class, 'sliders']);
 Route::get('/notices', [SettingsApiController::class, 'notices']);
 Route::get('/support/channels', [SupportApiController::class, 'channels']);
@@ -31,6 +32,7 @@ Route::middleware(['auth:sanctum', 'not_blocked'])->group(function () {
     // Auth, Profile Picture & KYC Verification
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/profile', [AuthController::class, 'updateProfile']);
+    Route::post('/auth/delete-account', [AuthController::class, 'deleteAccount']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/kyc', [KycApiController::class, 'index']);
     Route::post('/kyc', [KycApiController::class, 'store']);
@@ -94,11 +96,15 @@ Route::middleware(['auth:sanctum', 'not_blocked'])->group(function () {
     Route::prefix('social')->group(function () {
         Route::get('/posts', [\App\Http\Controllers\Api\SocialApiController::class, 'posts']);
         Route::post('/posts', [\App\Http\Controllers\Api\SocialApiController::class, 'createPost']);
+        Route::post('/posts/{post}/update', [\App\Http\Controllers\Api\SocialApiController::class, 'updatePost']);
         Route::delete('/posts/{post}', [\App\Http\Controllers\Api\SocialApiController::class, 'deletePost']);
         Route::post('/posts/{post}/like', [\App\Http\Controllers\Api\SocialApiController::class, 'toggleLike']);
         Route::get('/posts/{post}/comments', [\App\Http\Controllers\Api\SocialApiController::class, 'comments']);
         Route::post('/posts/{post}/comments', [\App\Http\Controllers\Api\SocialApiController::class, 'addComment']);
+        Route::put('/comments/{comment}', [\App\Http\Controllers\Api\SocialApiController::class, 'updateComment']);
+        Route::delete('/comments/{comment}', [\App\Http\Controllers\Api\SocialApiController::class, 'deleteComment']);
         Route::post('/posts/{post}/share', [\App\Http\Controllers\Api\SocialApiController::class, 'sharePost']);
+        Route::post('/posts/{post}/report', [\App\Http\Controllers\Api\SocialApiController::class, 'reportPost']);
 
         Route::get('/friends', [\App\Http\Controllers\Api\SocialApiController::class, 'friendsOverview']);
         Route::post('/friends/request/{user}', [\App\Http\Controllers\Api\SocialApiController::class, 'sendFriendRequest']);

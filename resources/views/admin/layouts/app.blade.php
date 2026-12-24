@@ -42,6 +42,9 @@
             <a href="{{ route('admin.notices.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.notices.*') ? 'bg-amber-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
                 <span>Notice Board</span>
             </a>
+            <a href="{{ route('admin.social_posts.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.social_posts.*') ? 'bg-blue-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">
+                <span>Community Posts</span>
+            </a>
 
             <p class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Subscription Module</p>
             <a href="{{ route('admin.plans.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.plans.*') ? 'bg-indigo-600 text-white font-medium' : 'hover:bg-slate-800 text-slate-300' }}">

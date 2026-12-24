@@ -12,6 +12,7 @@ class SocialPost extends Model
         'user_id',
         'content',
         'image',
+        'shared_post_id',
         'shares_count',
     ];
 
@@ -22,6 +23,11 @@ class SocialPost extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function sharedPost(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'shared_post_id');
+    }
+
     public function likes(): HasMany
     {
         return $this->hasMany(SocialPostLike::class, 'post_id');
@@ -30,6 +36,11 @@ class SocialPost extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(SocialPostComment::class, 'post_id');
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(SocialPostReport::class, 'post_id');
     }
 
     public function getImageUrlAttribute(): ?string

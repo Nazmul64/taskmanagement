@@ -33,6 +33,9 @@ use App\Modules\Wallet\Http\Controllers\Admin\PaymentMethodAdminController;
 use App\Modules\Wallet\Http\Controllers\Admin\WalletAdminController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/privacy-policy', fn () => view('legal.privacy'))->name('legal.privacy');
+Route::get('/account-deletion', fn () => view('legal.account_deletion'))->name('legal.account_deletion');
+
 // Serve legacy storage/app/public files even when public/storage symlink is missing on shared hosting
 Route::get('/storage/{path}', function (string $path) {
     $clean = ltrim(str_replace(['..', '\\'], ['', '/'], $path), '/');
@@ -100,6 +103,7 @@ Route::middleware(['auth', 'not_blocked'])->group(function () {
     Route::get('/referral', [CustomerReferralController::class, 'index'])->name('customer.referral.index');
     Route::get('/profile', [CustomerProfileController::class, 'index'])->name('customer.profile.index');
     Route::post('/profile', [CustomerProfileController::class, 'update'])->name('customer.profile.update');
+    Route::delete('/profile/account', [CustomerProfileController::class, 'deleteAccount'])->name('customer.profile.delete_account');
     Route::get('/kyc', [CustomerKycController::class, 'index'])->name('customer.kyc.index');
     Route::post('/kyc', [CustomerKycController::class, 'store'])->name('customer.kyc.store');
     Route::get('/support', [CustomerSupportController::class, 'index'])->name('customer.support.index');
@@ -119,10 +123,14 @@ Route::middleware(['auth', 'not_blocked'])->group(function () {
     Route::prefix('community')->name('customer.social.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Web\CustomerSocialController::class, 'feed'])->name('feed');
         Route::post('/posts', [\App\Http\Controllers\Web\CustomerSocialController::class, 'createPost'])->name('posts.create');
+        Route::put('/posts/{post}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'updatePost'])->name('posts.update');
         Route::delete('/posts/{post}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'deletePost'])->name('posts.delete');
         Route::post('/posts/{post}/like', [\App\Http\Controllers\Web\CustomerSocialController::class, 'toggleLike'])->name('posts.like');
         Route::post('/posts/{post}/comment', [\App\Http\Controllers\Web\CustomerSocialController::class, 'addComment'])->name('posts.comment');
+        Route::put('/comments/{comment}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'updateComment'])->name('comments.update');
+        Route::delete('/comments/{comment}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'deleteComment'])->name('comments.delete');
         Route::post('/posts/{post}/share', [\App\Http\Controllers\Web\CustomerSocialController::class, 'sharePost'])->name('posts.share');
+        Route::post('/posts/{post}/report', [\App\Http\Controllers\Web\CustomerSocialController::class, 'reportPost'])->name('posts.report');
 
         Route::get('/friends', [\App\Http\Controllers\Web\CustomerSocialController::class, 'friends'])->name('friends');
         Route::post('/friends/request/{user}', [\App\Http\Controllers\Web\CustomerSocialController::class, 'sendFriendRequest'])->name('friends.request');
@@ -260,6 +268,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('users/{user}', [UserAdminController::class, 'show'])->name('users.show');
         Route::post('users/{user}/toggle-block', [UserAdminController::class, 'toggleBlock'])->name('users.toggle_block');
         Route::post('users/{user}/adjust-balance', [UserAdminController::class, 'adjustBalance'])->name('users.adjust_balance');
+
+        // Community Posts Moderation & Social Posting ON/OFF Controls
+        Route::get('social-posts', [\App\Http\Controllers\Admin\SocialPostAdminController::class, 'index'])->name('social_posts.index');
+        Route::post('social-posts/settings', [\App\Http\Controllers\Admin\SocialPostAdminController::class, 'updateSettings'])->name('social_posts.settings');
+        Route::put('social-posts/{post}', [\App\Http\Controllers\Admin\SocialPostAdminController::class, 'update'])->name('social_posts.update');
+        Route::delete('social-posts/{post}', [\App\Http\Controllers\Admin\SocialPostAdminController::class, 'destroy'])->name('social_posts.destroy');
 
         // Dynamic Notice Board (Website & Flutter App)
         Route::get('notices', [NoticeAdminController::class, 'index'])->name('notices.index');

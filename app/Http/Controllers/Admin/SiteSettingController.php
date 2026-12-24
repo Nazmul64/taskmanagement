@@ -26,6 +26,8 @@ class SiteSettingController extends Controller
             'website_tagline' => ['nullable', 'string', 'max:160'],
             'website_title' => ['required', 'string', 'max:160'],
             'usdt_to_bdt_rate' => ['required', 'numeric', 'min:1', 'max:10000'],
+            'privacy_policy' => ['nullable', 'string', 'max:50000'],
+            'terms_of_service' => ['nullable', 'string', 'max:50000'],
             'app_logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,svg,gif,ico'],
             'website_logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,svg,gif,ico'],
             'website_favicon' => ['nullable', 'file', 'mimes:ico,png,jpg,jpeg,webp,svg,gif'],
@@ -38,6 +40,8 @@ class SiteSettingController extends Controller
             'website_tagline' => $validated['website_tagline'] ?? 'Web & App Workspace',
             'website_title' => $validated['website_title'],
             'usdt_to_bdt_rate' => (float) $validated['usdt_to_bdt_rate'],
+            'privacy_policy' => $validated['privacy_policy'] ?? $settings->privacy_policy,
+            'terms_of_service' => $validated['terms_of_service'] ?? $settings->terms_of_service,
         ];
 
         foreach (['app_logo', 'website_logo', 'website_favicon'] as $field) {

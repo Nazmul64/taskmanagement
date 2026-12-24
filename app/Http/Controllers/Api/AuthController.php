@@ -176,6 +176,28 @@ class AuthController extends Controller
         return response()->json(['message' => 'Logged out successfully.']);
     }
 
+    public function deleteAccount(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user->isAdmin()) {
+            return response()->json(['message' => 'Admin accounts cannot be self-deleted.'], 403);
+        }
+
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! \Illuminate\Support\Facades\Hash::check($validated['password'], $user->password)) {
+            return response()->json(['message' => 'Incorrect password. Please try again.'], 422);
+        }
+
+        $user->tokens()->delete();
+        $user->update(['is_active' => false]);
+        $user->delete();
+
+        return response()->json(['message' => 'Your account has been permanently deleted.']);
+    }
+
     private function formatUser(User $user): array
     {
         if (! $user->referral_code) {

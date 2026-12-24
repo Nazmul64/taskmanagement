@@ -103,6 +103,25 @@
                 </button>
             </form>
         </div>
+
+        <!-- Delete Account Section (Google Play Policy Compliant) -->
+        @if(!$user->isAdmin())
+            <div id="delete-account" class="bg-white rounded-2xl border border-rose-200 p-6 shadow-xs space-y-3">
+                <h2 class="text-base font-bold text-rose-700">Delete Account</h2>
+                <p class="text-xs text-slate-600">
+                    Permanently delete your account, profile access, and login credentials. This action cannot be undone.
+                </p>
+                <form method="POST" action="{{ route('customer.profile.delete_account') }}" onsubmit="return confirm('Are you sure you want to permanently delete your account? This cannot be undone.')" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    @csrf
+                    @method('DELETE')
+                    <input type="password" name="password" required placeholder="Enter current password to confirm"
+                           class="flex-1 px-3.5 py-2 rounded-xl border border-rose-300 text-sm focus:border-rose-500 focus:outline-none">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0">
+                        Permanently Delete Account
+                    </button>
+                </form>
+            </div>
+        @endif
     </div>
 @endsection
 

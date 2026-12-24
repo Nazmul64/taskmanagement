@@ -99,9 +99,30 @@
             </div>
         </div>
 
+        <!-- Privacy Policy & Terms of Service (Play Store & Website Legal Pages) -->
+        <div class="pt-4 border-t border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h4 class="text-sm font-bold text-slate-900">Privacy Policy & Terms (Google Play Store & Website)</h4>
+                    <p class="text-xs text-slate-500">Edit your Privacy Policy here. It is automatically published at <a href="{{ url('/privacy-policy') }}" target="_blank" class="text-indigo-600 font-semibold underline">{{ url('/privacy-policy') }}</a> and inside the Flutter App.</p>
+                </div>
+                <a href="{{ url('/account-deletion') }}" target="_blank" class="text-xs font-semibold text-emerald-700 hover:underline">Account Deletion URL ↗</a>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Privacy Policy Content</label>
+                <textarea name="privacy_policy" rows="9" placeholder="Enter your Privacy Policy text (leave empty to use the built-in Play Store ready policy)..."
+                          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono leading-relaxed">{{ old('privacy_policy', $settings->privacy_policy ?: $settings->effective_privacy_policy) }}</textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Terms of Service (Optional)</label>
+                <textarea name="terms_of_service" rows="4" placeholder="Optional Terms of Service text..."
+                          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono leading-relaxed">{{ old('terms_of_service', $settings->terms_of_service) }}</textarea>
+            </div>
+        </div>
+
         <div class="pt-2">
             <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-6 py-2.5 rounded-lg shadow-sm">
-                Save Branding Settings
+                Save Branding & Privacy Settings
             </button>
         </div>
     </form>

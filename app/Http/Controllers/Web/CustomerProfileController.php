@@ -73,4 +73,29 @@ class CustomerProfileController extends Controller
 
         return back()->with('success', 'Profile, email & picture updated! Changes are synced across Website & Mobile App.');
     }
+
+    public function deleteAccount(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->isAdmin()) {
+            return back()->with('error', 'Admin accounts cannot be self-deleted.');
+        }
+
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! \Illuminate\Support\Facades\Hash::check($validated['password'], $user->password)) {
+            return back()->with('error', 'Incorrect password. Account deletion cancelled.');
+        }
+
+        $user->tokens()->delete();
+        $user->update(['is_active' => false]);
+        \Illuminate\Support\Facades\Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        $user->delete();
+
+        return redirect()->route('login')->with('success', 'Your account has been permanently deleted.');
+    }
 }
